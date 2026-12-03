@@ -1470,7 +1470,7 @@ const STYLE = `
   .wheel::-webkit-scrollbar { display: none; }
   .wpad { height: ${ITEM_H}px; }
   .wi { height: ${ITEM_H}px; line-height: ${ITEM_H}px; text-align: center; font-size: 40px; font-weight: 500; color: var(--gz-muted); scroll-snap-align: center; cursor: pointer; user-select: none; font-variant-numeric: tabular-nums; }
-  .wi.sel { color: var(--gz-text); font-size: 46px; }
+  .wi.sel { color: var(--gz-text); font-size: 46px; width: auto; height: ${ITEM_H}px; border: none; border-radius: 0; }
   .colon { font-size: 44px; font-weight: 500; }
   .wheel-unit { font-size: 18px; color: var(--gz-muted); margin-left: 4px; }
   .suninfo { text-align: center; font-size: 12px; color: var(--gz-muted); padding-bottom: 6px; min-height: 4px; }
