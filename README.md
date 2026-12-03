@@ -1,4 +1,15 @@
-# Gira Zeitschaltuhr für Home Assistant
+# Gira Zeitschaltuhr für Home Assistant – Variante OHNE Helligkeit
+
+> **Variante: ohne Helligkeitssensor** (Branch `ohne-helligkeit`)
+> Diese Variante schaltet nach Uhrzeit, Sonnenaufgang und Sonnenuntergang.
+> Einen Helligkeitssensor braucht es nicht, den Auslöser „Helligkeit“ gibt es hier nicht.
+> Mit Außenhelligkeitssensor lässt sich zusätzlich bei Dämmerung schalten: dafür ist die Variante im Branch
+> [`mit-helligkeit`](../../tree/mit-helligkeit) gedacht.
+
+| Branch | Auslöser | Helligkeitssensor |
+|---|---|---|
+| [`mit-helligkeit`](../../tree/mit-helligkeit) | Uhrzeit, Sonnenaufgang, Sonnenuntergang, Helligkeit | erforderlich |
+| **`ohne-helligkeit`** (dieser) | Uhrzeit, Sonnenaufgang, Sonnenuntergang | **nicht nötig** |
 
 Zeitschaltuhren im Stil der Gira Smart Home App (Gira X1) für Home Assistant.
 Die Zeitpläne werden in der [Scheduler-Integration](https://github.com/nielsfaber/scheduler-component) gespeichert.
@@ -9,7 +20,6 @@ Die Zeitpläne werden in der [Scheduler-Integration](https://github.com/nielsfab
 |---|---|
 | `www/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js` | Frontend-Erweiterung (v1.5.0): Uhr-Symbol im Gerätedialog und Zeitschaltuhr-Popup |
 | `scripts/gira_zeitschaltuhr_zufall.yaml` | Skript `script.gira_zeitschaltuhr_zufall` für Zufallsschaltung (±15 min) |
-| `helpers/daemmerung.yaml` | Helfer für den Helligkeits-Auslöser (`input_number.dammerungsschwelle`, `binary_sensor.dammerung`), optional |
 
 Die Zeitpläne selbst sind nicht Teil dieses Repos: Sie werden ausschließlich in Home Assistant
 (Scheduler-Integration) gespeichert.
@@ -17,7 +27,7 @@ Die Zeitpläne selbst sind nicht Teil dieses Repos: Sie werden ausschließlich i
 ## Voraussetzungen
 
 - Scheduler-Integration (HACS: *Scheduler component*)
-- Optional: Helligkeitssensor `sensor.wetterstation_aussenhelligkeit` (für den Auslöser „Helligkeit“, siehe [Ohne Helligkeitssensor](#ohne-helligkeitssensor))
+- Kein Helligkeitssensor nötig
 
 ## Installation
 
@@ -25,23 +35,21 @@ Die Zeitpläne selbst sind nicht Teil dieses Repos: Sie werden ausschließlich i
 2. Als Dashboard-Ressource eintragen (Einstellungen → Dashboards → ⋮ → Ressourcen):
    `/local/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js?v=1.5.0` (Typ: JavaScript-Modul).
 3. Skript aus `scripts/gira_zeitschaltuhr_zufall.yaml` anlegen (Skript-ID `gira_zeitschaltuhr_zufall`).
-4. Optional: Helfer aus `helpers/daemmerung.yaml` in der Oberfläche anlegen (nur für den Auslöser „Helligkeit“).
 
 ### Ohne Helligkeitssensor
 
-Die Zeitschaltuhr funktioniert auch ohne Helligkeitssensor. Den Auslöser „Helligkeit“ bietet sie
-nur an, wenn der Helfer `binary_sensor.dammerung` existiert. Fehlt er, stehen Uhrzeit,
-Sonnenaufgang und Sonnenuntergang zur Auswahl, und Schritt 4 entfällt.
+Die Karte bietet den Auslöser „Helligkeit“ nur an, wenn der Helfer `binary_sensor.dammerung`
+existiert. In dieser Variante wird er nicht angelegt, daher stehen Uhrzeit, Sonnenaufgang und
+Sonnenuntergang zur Auswahl.
 
-Wer den Auslöser trotz vorhandenem Helfer ausblenden will, hängt `&helligkeit=aus` an die
-Ressourcen-URL an:
+Gibt es den Helfer aus einer früheren Installation noch, blendet `&helligkeit=aus` an der
+Ressourcen-URL den Auslöser trotzdem aus:
 `/local/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js?v=1.5.0&helligkeit=aus`
-
-Bestehende Schaltzeiten mit Helligkeits-Auslöser werden weiter angezeigt und lassen sich bearbeiten.
 
 ## Verwendung
 
-Die Bilder zeigen die Funktion mit Beispielgeräten.
+Die Bilder zeigen die Variante **ohne Helligkeit** mit Beispielgeräten: Der Auslöser hat drei Optionen
+(Uhrzeit, Sonnenaufgang, Sonnenuntergang).
 
 ### Uhr-Symbol im Gerätedialog
 
@@ -51,7 +59,7 @@ Im Gerätedialog von Home Assistant erscheint unten rechts ein Uhr-Symbol, bei L
 
 ### Zeitschaltuhren eines Geräts
 
-Alle Schaltzeiten des Geräts, sortiert nach Uhrzeit. Jede lässt sich einzeln ein- und ausschalten, „alles aktiv“ schaltet alle auf einmal. Das Symbol zeigt die Art des Auslösers: feste Uhrzeit, Sonnenaufgang/-untergang oder Helligkeit. Mit „+“ kommt eine neue Schaltzeit dazu, mit „bearbeiten“ lassen sich Schaltzeiten löschen.
+Alle Schaltzeiten des Geräts, sortiert nach Uhrzeit. Jede lässt sich einzeln ein- und ausschalten, „alles aktiv“ schaltet alle auf einmal. Das Symbol zeigt die Art des Auslösers: feste Uhrzeit oder Sonnenaufgang/-untergang. Mit „+“ kommt eine neue Schaltzeit dazu, mit „bearbeiten“ lassen sich Schaltzeiten löschen.
 
 <img src="docs/bilder/zeitschaltuhren-rollade.png" alt="Zeitschaltuhren einer Rollade" width="420"> <img src="docs/bilder/zeitschaltuhren-licht.png" alt="Zeitschaltuhren eines Lichts" width="420">
 
@@ -59,10 +67,9 @@ Alle Schaltzeiten des Geräts, sortiert nach Uhrzeit. Jede lässt sich einzeln e
 
 Wochentage antippen, Auslöser wählen und die Zeit mit dem Zeitrad einstellen. Darunter wird die Aktion gewählt, z. B. auffahren, zufahren oder eine Behanghöhe; bei Lichtern ein, aus oder eine Helligkeit. Mit „Zufall ±15 min“ schaltet das Gerät jeden Tag zu einer leicht anderen Zeit (Anwesenheitssimulation). Unter „Verknüpfung“ lassen sich weitere Geräte mitschalten.
 
-| Uhrzeit | Sonnenuntergang mit Versatz | Helligkeit |
-|---|---|---|
-| ![Editor Uhrzeit](docs/bilder/editor-uhrzeit.png) | ![Editor Sonnenuntergang](docs/bilder/editor-sonnenuntergang.png) | ![Editor Helligkeit](docs/bilder/editor-helligkeit.png) |
+| Uhrzeit | Sonnenuntergang mit Versatz |
+|---|---|
+| ![Editor Uhrzeit](docs/bilder/editor-uhrzeit.png) | ![Editor Sonnenuntergang](docs/bilder/editor-sonnenuntergang.png) |
 
 - **Uhrzeit:** schaltet zur eingestellten Zeit.
 - **Sonnenaufgang / Sonnenuntergang:** schaltet vor oder nach dem Sonnenstand; die heutige Schaltzeit wird angezeigt.
-- **Helligkeit** (nur mit Helligkeitssensor): schaltet, sobald es dunkel bzw. hell wird (Dämmerungsschwelle), frühestens ab der eingestellten Uhrzeit.
