@@ -7,7 +7,7 @@ Die Zeitpläne werden in der [Scheduler-Integration](https://github.com/nielsfab
 
 | Pfad | Beschreibung |
 |---|---|
-| `www/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js` | Lovelace-Karte (v1.4.1): `custom:gira-zeitschaltuhr-tile` und `custom:gira-zeitschaltuhr-card` |
+| `www/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js` | Frontend-Erweiterung (v1.4.1): Uhr-Symbol im Gerätedialog und Zeitschaltuhr-Popup |
 | `scripts/gira_zeitschaltuhr_zufall.yaml` | Skript `script.gira_zeitschaltuhr_zufall` für Zufallsschaltung (±15 min) |
 | `helpers/daemmerung.yaml` | Helfer für den Helligkeits-Auslöser (`input_number.dammerungsschwelle`, `binary_sensor.dammerung`) |
 
@@ -29,25 +29,19 @@ Die Zeitpläne selbst sind nicht Teil dieses Repos: Sie werden ausschließlich i
 
 ## Verwendung
 
-Die Bilder zeigen die Karte mit Beispielgeräten.
+Die Bilder zeigen die Funktion mit Beispielgeräten.
 
-### Kachel mit Uhr-Symbol
+### Uhr-Symbol im Gerätedialog
 
-Jede Gerätekachel bekommt oben rechts ein Uhr-Symbol. Grün heißt: Für dieses Gerät ist mindestens eine Schaltzeit aktiv. Ein Klick darauf öffnet die Zeitschaltuhren des Geräts als Popup.
+Im Gerätedialog von Home Assistant erscheint unten rechts ein Uhr-Symbol, bei Lichtern, Rolladen, Schaltern, Ventilen, Heizungen, Lüftern und Mediaplayern. Grün heißt: Für dieses Gerät ist mindestens eine Schaltzeit aktiv. Ein Tipp darauf öffnet die Zeitschaltuhren des Geräts.
 
-![Kacheln mit Uhr-Symbol](docs/bilder/kacheln.png)
+<img src="docs/bilder/geraetedialog.png" alt="Gerätedialog mit Uhr-Symbol" width="420">
 
-### Geräteliste
+### Zeitschaltuhren eines Geräts
 
-Übersicht aller Geräte mit Anzahl der Schaltzeiten, inaktiven Schaltzeiten und der nächsten Schaltung.
+Alle Schaltzeiten des Geräts, sortiert nach Uhrzeit. Jede lässt sich einzeln ein- und ausschalten, „alles aktiv“ schaltet alle auf einmal. Das Symbol zeigt die Art des Auslösers: feste Uhrzeit, Sonnenaufgang/-untergang oder Helligkeit. Mit „+“ kommt eine neue Schaltzeit dazu, mit „bearbeiten“ lassen sich Schaltzeiten löschen.
 
-<img src="docs/bilder/geraeteliste.png" alt="Geräteliste" width="420">
-
-### Schaltzeiten eines Geräts
-
-Alle Schaltzeiten eines Geräts, sortiert nach Uhrzeit. Jede lässt sich einzeln ein- und ausschalten, „alles aktiv“ schaltet alle auf einmal. Das Symbol zeigt die Art des Auslösers: feste Uhrzeit, Sonnenaufgang/-untergang oder Helligkeit.
-
-<img src="docs/bilder/schaltzeiten-rollade.png" alt="Schaltzeiten einer Rollade" width="420"> <img src="docs/bilder/schaltzeiten-licht.png" alt="Schaltzeiten eines Lichts" width="420">
+<img src="docs/bilder/zeitschaltuhren-rollade.png" alt="Zeitschaltuhren einer Rollade" width="420"> <img src="docs/bilder/zeitschaltuhren-licht.png" alt="Zeitschaltuhren eines Lichts" width="420">
 
 ### Schaltzeit einrichten
 
@@ -58,5 +52,5 @@ Wochentage antippen, Auslöser wählen und die Zeit mit dem Zeitrad einstellen. 
 | ![Editor Uhrzeit](docs/bilder/editor-uhrzeit.png) | ![Editor Sonnenuntergang](docs/bilder/editor-sonnenuntergang.png) | ![Editor Helligkeit](docs/bilder/editor-helligkeit.png) |
 
 - **Uhrzeit:** schaltet zur eingestellten Zeit.
-- **Sonnenaufgang / Sonnenuntergang:** schaltet vor oder nach dem Sonnenstand; die Karte zeigt die heutige Schaltzeit an.
+- **Sonnenaufgang / Sonnenuntergang:** schaltet vor oder nach dem Sonnenstand; die heutige Schaltzeit wird angezeigt.
 - **Helligkeit:** schaltet, sobald es dunkel bzw. hell wird (Dämmerungsschwelle), frühestens ab der eingestellten Uhrzeit.
