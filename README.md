@@ -7,9 +7,9 @@ Die Zeitpläne werden in der [Scheduler-Integration](https://github.com/nielsfab
 
 | Pfad | Beschreibung |
 |---|---|
-| `www/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js` | Frontend-Erweiterung (v1.4.1): Uhr-Symbol im Gerätedialog und Zeitschaltuhr-Popup |
+| `www/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js` | Frontend-Erweiterung (v1.5.0): Uhr-Symbol im Gerätedialog und Zeitschaltuhr-Popup |
 | `scripts/gira_zeitschaltuhr_zufall.yaml` | Skript `script.gira_zeitschaltuhr_zufall` für Zufallsschaltung (±15 min) |
-| `helpers/daemmerung.yaml` | Helfer für den Helligkeits-Auslöser (`input_number.dammerungsschwelle`, `binary_sensor.dammerung`) |
+| `helpers/daemmerung.yaml` | Helfer für den Helligkeits-Auslöser (`input_number.dammerungsschwelle`, `binary_sensor.dammerung`), optional |
 
 Die Zeitpläne selbst sind nicht Teil dieses Repos: Sie werden ausschließlich in Home Assistant
 (Scheduler-Integration) gespeichert.
@@ -17,15 +17,27 @@ Die Zeitpläne selbst sind nicht Teil dieses Repos: Sie werden ausschließlich i
 ## Voraussetzungen
 
 - Scheduler-Integration (HACS: *Scheduler component*)
-- Helligkeitssensor `sensor.wetterstation_aussenhelligkeit` (für Modus „dunkel“/„hell“)
+- Optional: Helligkeitssensor `sensor.wetterstation_aussenhelligkeit` (für den Auslöser „Helligkeit“, siehe [Ohne Helligkeitssensor](#ohne-helligkeitssensor))
 
 ## Installation
 
 1. `gira-zeitschaltuhr-card.js` nach `<config>/www/gira-zeitschaltuhr/` kopieren.
 2. Als Dashboard-Ressource eintragen (Einstellungen → Dashboards → ⋮ → Ressourcen):
-   `/local/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js?v=1.4.1` (Typ: JavaScript-Modul).
+   `/local/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js?v=1.5.0` (Typ: JavaScript-Modul).
 3. Skript aus `scripts/gira_zeitschaltuhr_zufall.yaml` anlegen (Skript-ID `gira_zeitschaltuhr_zufall`).
-4. Helfer aus `helpers/daemmerung.yaml` in der Oberfläche anlegen.
+4. Optional: Helfer aus `helpers/daemmerung.yaml` in der Oberfläche anlegen (nur für den Auslöser „Helligkeit“).
+
+### Ohne Helligkeitssensor
+
+Die Zeitschaltuhr funktioniert auch ohne Helligkeitssensor. Den Auslöser „Helligkeit“ bietet sie
+nur an, wenn der Helfer `binary_sensor.dammerung` existiert. Fehlt er, stehen Uhrzeit,
+Sonnenaufgang und Sonnenuntergang zur Auswahl, und Schritt 4 entfällt.
+
+Wer den Auslöser trotz vorhandenem Helfer ausblenden will, hängt `&helligkeit=aus` an die
+Ressourcen-URL an:
+`/local/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js?v=1.5.0&helligkeit=aus`
+
+Bestehende Schaltzeiten mit Helligkeits-Auslöser werden weiter angezeigt und lassen sich bearbeiten.
 
 ## Verwendung
 
@@ -53,4 +65,4 @@ Wochentage antippen, Auslöser wählen und die Zeit mit dem Zeitrad einstellen. 
 
 - **Uhrzeit:** schaltet zur eingestellten Zeit.
 - **Sonnenaufgang / Sonnenuntergang:** schaltet vor oder nach dem Sonnenstand; die heutige Schaltzeit wird angezeigt.
-- **Helligkeit:** schaltet, sobald es dunkel bzw. hell wird (Dämmerungsschwelle), frühestens ab der eingestellten Uhrzeit.
+- **Helligkeit** (nur mit Helligkeitssensor): schaltet, sobald es dunkel bzw. hell wird (Dämmerungsschwelle), frühestens ab der eingestellten Uhrzeit.

@@ -17,7 +17,7 @@
  *      entities: [cover.a, {entity: light.b, name: Esstisch}]
  */
 
-const GZ_VERSION = "1.4.1";
+const GZ_VERSION = "1.5.0";
 const RANDOM_SCRIPT = "script.gira_zeitschaltuhr_zufall";
 const RANDOM_MIN = 15;
 const WD = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -29,6 +29,18 @@ const LUX_THRESHOLD = "input_number.dammerungsschwelle";
 const LUX_VALUE = "sensor.wetterstation_aussenhelligkeit";
 const LUX_WINDOW_MIN = 12 * 60;                            // Fenster ab "frühestens", max. bis 23:59
 const isLuxMode = (m) => m === "dark" || m === "bright";
+// Ohne Helligkeitssensor: Auslöser "Helligkeit" wird nur angeboten, wenn
+// binary_sensor.dammerung existiert. Fest abschalten über die Ressourcen-URL:
+//   /local/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js?v=…&helligkeit=aus
+const LUX_URL_OFF = (() => {
+  try {
+    const v = new URL(import.meta.url).searchParams.get("helligkeit");
+    return v !== null && ["aus", "off", "0", "false", "nein"].includes(v.toLowerCase());
+  } catch (e) {
+    return false;
+  }
+})();
+const luxEnabled = (hass) => !LUX_URL_OFF && !!hass?.states?.[LUX_SENSOR];
 const LINKABLE_EXCLUDE =/^cover\.ev\d_/; // Autofenster nicht als Verknüpfung anbieten
 
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -583,6 +595,7 @@ class GiraZeitschaltuhrCard extends HTMLElement {
     const defs = actionDefs(this._hass?.states[this._device], this._device);
     const chips = WD_DE.map((n, i) => `<div class="chip ${d.days[i] ? "on" : ""}" data-day="${i}">${n}</div>`).join("");
     const isLux = isLuxMode(d.mode);
+    const showLux = isLux || luxEnabled(this._hass);
     const isSun = d.mode === "sunrise" || d.mode === "sunset";
     const neg = d.minutes < 0 || d.negative;
     const absOff = Math.abs(d.minutes);
@@ -617,11 +630,11 @@ class GiraZeitschaltuhrCard extends HTMLElement {
       </div>
       <div class="label">Timer einstellen</div>
       <div class="chips">${chips}</div>
-      <div class="seg four">
+      <div class="seg ${showLux ? "four" : "three"}">
         <div class="${d.mode === "time" ? "on" : ""}" data-mode="time">Uhrzeit</div>
         <div class="${d.mode === "sunrise" ? "on" : ""}" data-mode="sunrise">Sonnen&shy;aufgang</div>
         <div class="${d.mode === "sunset" ? "on" : ""}" data-mode="sunset">Sonnen&shy;untergang</div>
-        <div class="${isLux ? "on" : ""}" data-mode="dark">Helligkeit</div>
+        ${showLux ? `<div class="${isLux ? "on" : ""}" data-mode="dark">Helligkeit</div>` : ""}
       </div>
       ${isSun ? `<div class="seg small">
           <div class="${neg ? "on" : ""}" data-sign="-1">vorher</div>
@@ -1460,7 +1473,7 @@ const STYLE = `
   .seg > div { flex: 1; text-align: center; padding: 7px 4px; font-size: 13px; cursor: pointer; user-select: none; }
   .seg > div.on { background: var(--gz-accent); color: #fff; font-weight: 600; }
   .seg.small { margin: 4px 25%; }
-  .seg.four > div { font-size: 12px; padding: 7px 2px; hyphens: manual; line-height: 1.2; display: flex; align-items: center; justify-content: center; }
+  .seg.four > div, .seg.three > div { font-size: 12px; padding: 7px 2px; hyphens: manual; line-height: 1.2; display: flex; align-items: center; justify-content: center; }
   .label.center { text-align: center; padding-top: 8px; }
   .suninfo { padding-left: 16px; padding-right: 16px; }
   .wheels { position: relative; display: flex; justify-content: center; align-items: center; gap: 4px; height: ${ITEM_H * 3}px; margin: 6px 0; }
