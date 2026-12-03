@@ -29,24 +29,34 @@ Die Zeitpläne selbst sind nicht Teil dieses Repos: Sie werden ausschließlich i
 
 ## Verwendung
 
-Kachel mit Uhr-Symbol pro Gerät (öffnet die Zeitschaltuhren als Popup):
+Die Bilder zeigen die Karte mit Beispielgeräten.
 
-```yaml
-type: custom:gira-zeitschaltuhr-tile
-entity: cover.rollade_wohnzimmer
-card:                      # optional, beliebige Karte; Standard: tile
-  type: tile
-  entity: cover.rollade_wohnzimmer
-  features: [{type: cover-open-close}]
-```
+### Kachel mit Uhr-Symbol
 
-Geräteliste:
+Jede Gerätekachel bekommt oben rechts ein Uhr-Symbol. Grün heißt: Für dieses Gerät ist mindestens eine Schaltzeit aktiv. Ein Klick darauf öffnet die Zeitschaltuhren des Geräts als Popup.
 
-```yaml
-type: custom:gira-zeitschaltuhr-card
-title: Zeitschaltuhren
-entities:
-  - cover.a
-  - entity: light.b
-    name: Esstisch
-```
+![Kacheln mit Uhr-Symbol](docs/bilder/kacheln.png)
+
+### Geräteliste
+
+Übersicht aller Geräte mit Anzahl der Schaltzeiten, inaktiven Schaltzeiten und der nächsten Schaltung.
+
+<img src="docs/bilder/geraeteliste.png" alt="Geräteliste" width="420">
+
+### Schaltzeiten eines Geräts
+
+Alle Schaltzeiten eines Geräts, sortiert nach Uhrzeit. Jede lässt sich einzeln ein- und ausschalten, „alles aktiv“ schaltet alle auf einmal. Das Symbol zeigt die Art des Auslösers: feste Uhrzeit, Sonnenaufgang/-untergang oder Helligkeit.
+
+<img src="docs/bilder/schaltzeiten-rollade.png" alt="Schaltzeiten einer Rollade" width="420"> <img src="docs/bilder/schaltzeiten-licht.png" alt="Schaltzeiten eines Lichts" width="420">
+
+### Schaltzeit einrichten
+
+Wochentage antippen, Auslöser wählen und die Zeit mit dem Zeitrad einstellen. Darunter wird die Aktion gewählt, z. B. auffahren, zufahren oder eine Behanghöhe; bei Lichtern ein, aus oder eine Helligkeit. Mit „Zufall ±15 min“ schaltet das Gerät jeden Tag zu einer leicht anderen Zeit (Anwesenheitssimulation). Unter „Verknüpfung“ lassen sich weitere Geräte mitschalten.
+
+| Uhrzeit | Sonnenuntergang mit Versatz | Helligkeit |
+|---|---|---|
+| ![Editor Uhrzeit](docs/bilder/editor-uhrzeit.png) | ![Editor Sonnenuntergang](docs/bilder/editor-sonnenuntergang.png) | ![Editor Helligkeit](docs/bilder/editor-helligkeit.png) |
+
+- **Uhrzeit:** schaltet zur eingestellten Zeit.
+- **Sonnenaufgang / Sonnenuntergang:** schaltet vor oder nach dem Sonnenstand; die Karte zeigt die heutige Schaltzeit an.
+- **Helligkeit:** schaltet, sobald es dunkel bzw. hell wird (Dämmerungsschwelle), frühestens ab der eingestellten Uhrzeit.
