@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Gira Zeitschaltuhr",
+        "description": "Die Karte wird automatisch geladen. Optional kann die Zeitschaltuhr bei Dämmerung schalten.",
+        "data": {
+          "lux_enabled": "Auslöser Helligkeit anbieten",
+          "lux_sensor": "Helligkeitssensor",
+          "threshold": "Dämmerungsschwelle"
+        },
+        "data_description": {
+          "lux_enabled": "Bietet in der Karte den Auslöser „Helligkeit“ an und legt den Sensor „Dämmerung“ an.",
+          "lux_sensor": "Sensor mit der Außenhelligkeit in lx. Nur nötig, wenn Helligkeit an ist.",
+          "threshold": "Unter diesem Wert gilt es als dunkel. Hell wird es wieder 10 % darüber, jeweils nach 2 Minuten."
+        }
+      }
+    },
+    "error": {
+      "sensor_required": "Bitte einen Helligkeitssensor wählen."
+    },
+    "abort": {
+      "single_instance_allowed": "Gira Zeitschaltuhr ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Gira Zeitschaltuhr",
+        "data": {
+          "lux_enabled": "Auslöser Helligkeit anbieten",
+          "lux_sensor": "Helligkeitssensor",
+          "threshold": "Dämmerungsschwelle"
+        },
+        "data_description": {
+          "lux_enabled": "Bietet in der Karte den Auslöser „Helligkeit“ an und legt den Sensor „Dämmerung“ an.",
+          "lux_sensor": "Sensor mit der Außenhelligkeit in lx. Nur nötig, wenn Helligkeit an ist.",
+          "threshold": "Unter diesem Wert gilt es als dunkel. Hell wird es wieder 10 % darüber, jeweils nach 2 Minuten."
+        }
+      }
+    },
+    "error": {
+      "sensor_required": "Bitte einen Helligkeitssensor wählen."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "dusk": {
+        "name": "Dämmerung",
+        "state_attributes": {
+          "schwelle": {
+            "name": "Schwelle"
+          },
+          "quelle": {
+            "name": "Quelle"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "dusk_entity_conflict": {
+      "title": "Entity-ID {entity_id} ist belegt",
+      "description": "Eine andere Entität heißt bereits {entity_id}. Der Dämmerungssensor der Gira Zeitschaltuhr hat deshalb eine andere ID bekommen, und Zeitpläne mit Helligkeit nutzen weiter die alte Entität. Lösche den alten Helfer und schalte „Auslöser Helligkeit“ im Options-Dialog einmal aus und wieder an."
+    }
+  },
+  "services": {
+    "zufall": {
+      "name": "Zufallsschaltung",
+      "description": "Führt eine Aktion mit zufälliger Verzögerung (0 bis „Fenster“ Minuten) aus. Wird von der Karte für „Zufall ±15 min“ genutzt.",
+      "fields": {
+        "ziel": {
+          "name": "Ziel",
+          "description": "Entitäten, die geschaltet werden."
+        },
+        "aktion": {
+          "name": "Aktion",
+          "description": "Auszuführende Aktion, z. B. light.turn_on."
+        },
+        "daten": {
+          "name": "Daten",
+          "description": "Zusätzliche Daten für die Aktion."
+        },
+        "fenster": {
+          "name": "Fenster",
+          "description": "Zufallsfenster in Minuten."
+        },
+        "versatz": {
+          "name": "Versatz",
+          "description": "Nur Info für die Karte: um so viele Minuten startet der Zeitplan früher."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Gira Zeitschaltuhr",
+        "description": "The card is loaded automatically. Optionally the timer can switch at dusk.",
+        "data": {
+          "lux_enabled": "Offer brightness trigger",
+          "lux_sensor": "Illuminance sensor",
+          "threshold": "Dusk threshold"
+        },
+        "data_description": {
+          "lux_enabled": "Offers the \"Brightness\" trigger in the card and creates the \"Dusk\" sensor.",
+          "lux_sensor": "Outdoor illuminance sensor in lx. Only needed when brightness is on.",
+          "threshold": "Below this value it counts as dark. It turns bright again 10 % above, each after 2 minutes."
+        }
+      }
+    },
+    "error": {
+      "sensor_required": "Please select an illuminance sensor."
+    },
+    "abort": {
+      "single_instance_allowed": "Gira Zeitschaltuhr is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Gira Zeitschaltuhr",
+        "data": {
+          "lux_enabled": "Offer brightness trigger",
+          "lux_sensor": "Illuminance sensor",
+          "threshold": "Dusk threshold"
+        },
+        "data_description": {
+          "lux_enabled": "Offers the \"Brightness\" trigger in the card and creates the \"Dusk\" sensor.",
+          "lux_sensor": "Outdoor illuminance sensor in lx. Only needed when brightness is on.",
+          "threshold": "Below this value it counts as dark. It turns bright again 10 % above, each after 2 minutes."
+        }
+      }
+    },
+    "error": {
+      "sensor_required": "Please select an illuminance sensor."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "dusk": {
+        "name": "Dusk",
+        "state_attributes": {
+          "schwelle": {
+            "name": "Threshold"
+          },
+          "quelle": {
+            "name": "Source"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "dusk_entity_conflict": {
+      "title": "Entity ID {entity_id} is taken",
+      "description": "Another entity is already called {entity_id}, so the Gira Zeitschaltuhr dusk sensor got a different ID and schedules with brightness keep using the old entity. Delete the old helper, then turn \"Offer brightness trigger\" off and on again in the options."
+    }
+  },
+  "services": {
+    "zufall": {
+      "name": "Random switching",
+      "description": "Runs an action after a random delay (0 to \"window\" minutes). Used by the card for \"Random ±15 min\".",
+      "fields": {
+        "ziel": {
+          "name": "Target",
+          "description": "Entities to switch."
+        },
+        "aktion": {
+          "name": "Action",
+          "description": "Action to run, e.g. light.turn_on."
+        },
+        "daten": {
+          "name": "Data",
+          "description": "Additional action data."
+        },
+        "fenster": {
+          "name": "Window",
+          "description": "Random window in minutes."
+        },
+        "versatz": {
+          "name": "Offset",
+          "description": "Info for the card only: the schedule starts this many minutes earlier."
+        }
+      }
+    }
+  }
+}
