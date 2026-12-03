@@ -7,7 +7,7 @@ Die Zeitpläne werden in der [Scheduler-Integration](https://github.com/nielsfab
 
 | Pfad | Beschreibung |
 |---|---|
-| `www/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js` | Lovelace-Karte (v1.4.0): `custom:gira-zeitschaltuhr-tile` und `custom:gira-zeitschaltuhr-card` |
+| `www/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js` | Lovelace-Karte (v1.4.1): `custom:gira-zeitschaltuhr-tile` und `custom:gira-zeitschaltuhr-card` |
 | `scripts/gira_zeitschaltuhr_zufall.yaml` | Skript `script.gira_zeitschaltuhr_zufall` für Zufallsschaltung (±15 min) |
 | `helpers/daemmerung.yaml` | Helfer für den Helligkeits-Auslöser (`input_number.dammerungsschwelle`, `binary_sensor.dammerung`) |
 
@@ -23,7 +23,7 @@ Die Zeitpläne selbst sind nicht Teil dieses Repos: Sie werden ausschließlich i
 
 1. `gira-zeitschaltuhr-card.js` nach `<config>/www/gira-zeitschaltuhr/` kopieren.
 2. Als Dashboard-Ressource eintragen (Einstellungen → Dashboards → ⋮ → Ressourcen):
-   `/local/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js?v=1.4.0` (Typ: JavaScript-Modul).
+   `/local/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js?v=1.4.1` (Typ: JavaScript-Modul).
 3. Skript aus `scripts/gira_zeitschaltuhr_zufall.yaml` anlegen (Skript-ID `gira_zeitschaltuhr_zufall`).
 4. Helfer aus `helpers/daemmerung.yaml` in der Oberfläche anlegen.
 
