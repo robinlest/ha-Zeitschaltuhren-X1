@@ -1,0 +1,36 @@
+name: Release
+
+# Legt ein GitHub-Release an, sobald in manifest.json eine neue Version steht.
+# Der Marketplace zeigt dann diese Versionsnummer statt eines Commit-Codes.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/gira_zeitschaltuhr/manifest.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version lesen
+        id: version
+        run: echo "tag=v$(jq -r .version custom_components/gira_zeitschaltuhr/manifest.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Release anlegen, falls es noch keins gibt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG gibt es schon."
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes --latest
+          fi
