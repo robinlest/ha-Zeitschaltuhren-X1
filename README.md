@@ -115,7 +115,9 @@ data:
 ### Karten fürs Dashboard (optional)
 
 Für den Gerätedialog braucht es keine Karte. Wer die Zeitschaltuhren zusätzlich auf einem Dashboard
-haben will, findet zwei Karten in der Kartenauswahl:
+haben will, findet zwei Karten in der Kartenauswahl („Karte hinzufügen“, Suche nach „Gira“).
+Beide lassen sich im visuellen Editor einrichten: bei der Liste Titel und Geräte, bei der Kachel Gerät
+und Name. Eigene Namen in der Liste oder eine eigene innere Karte (`card:`) gehen nur im YAML-Editor.
 
 ```yaml
 # Liste ausgewählter Geräte
@@ -132,27 +134,3 @@ entities:
 type: custom:gira-zeitschaltuhr-tile
 entity: cover.rollade_wohnzimmer
 ```
-
-## Umstieg von der manuellen Installation (bis v1.5.0)
-
-Bisher bestand die Zeitschaltuhr aus einer Datei unter `www/`, einer Dashboard-Ressource, dem Skript
-`script.gira_zeitschaltuhr_zufall` und, mit Helligkeit, den Helfern `input_number.dammerungsschwelle`
-und `binary_sensor.dammerung`. Deine Zeitpläne bleiben beim Umstieg erhalten.
-
-1. Integration wie oben installieren und einrichten.
-   Die Schwelle aus `input_number.dammerungsschwelle` wird dabei als Startwert übernommen.
-2. Unter **Einstellungen → Dashboards → ⋮ → Ressourcen** den Eintrag
-   `/local/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js…` löschen, dann die Datei
-   `<config>/www/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js`. Sonst wird die Karte doppelt geladen.
-3. **Nur mit Helligkeit:** zuerst den alten Template-Helfer „Dämmerung“ (`binary_sensor.dammerung`) und
-   `input_number.dammerungsschwelle` löschen, **danach** in den Optionen „Auslöser Helligkeit anbieten“
-   einschalten. Der neue Sensor heißt dann wieder `binary_sensor.dammerung`, und bestehende Zeitpläne
-   mit Helligkeit laufen weiter.
-   Wurde Helligkeit eingeschaltet, solange der alte Helfer noch da war, heißt der neue Sensor
-   `binary_sensor.dammerung_2`. Dann den alten Helfer löschen und den neuen Sensor in seinen
-   Einstellungen in `binary_sensor.dammerung` umbenennen.
-4. **Zufallsschaltung:** Schaltzeiten mit „Zufall ±15 min“ nutzen noch das alte Skript. Jede davon in der
-   Karte öffnen und mit „ok“ speichern, dann läuft sie über den neuen Dienst. Erst wenn keine Schaltzeit
-   mehr das Skript verwendet, `script.gira_zeitschaltuhr_zufall` löschen.
-
-Ohne eingerichtete Integration verhält sich die Karte wie v1.5.0.

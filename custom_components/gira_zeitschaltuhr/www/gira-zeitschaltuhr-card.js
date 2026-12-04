@@ -17,7 +17,7 @@
  *      entities: [cover.a, {entity: light.b, name: Esstisch}]
  */
 
-const GZ_VERSION = "2.0.0";
+const GZ_VERSION = "2.1.0";
 const RANDOM_SCRIPT = "script.gira_zeitschaltuhr_zufall";   // ohne Integration (bis v1.5.0)
 const RANDOM_SERVICE = "gira_zeitschaltuhr.zufall";         // mit Integration
 const RANDOM_MIN = 15;
@@ -413,6 +413,21 @@ class GiraZeitschaltuhrCard extends HTMLElement {
 
   static getStubConfig() {
     return { title: "Zeitschaltuhren", entities: [] };
+  }
+
+  /* Visueller Editor (Formular von Home Assistant) */
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "entities", selector: { entity: { multiple: true, domain: GZ_DOMAINS } } },
+      ],
+      computeLabel: (s) => ({ title: "Titel", entities: "Geräte" }[s.name]),
+      assertConfig: (c) => {
+        if (c.device || c.include || (c.entities || []).some((e) => typeof e !== "string"))
+          throw new Error("Eigene Namen, include oder device lassen sich nur im YAML-Editor bearbeiten.");
+      },
+    };
   }
 
   getCardSize() { return 4; }
@@ -1279,8 +1294,23 @@ class GiraZeitschaltuhrTile extends HTMLElement {
     return { entity: e };
   }
 
+  /* Visueller Editor: Gerät und Name; eine eigene innere Karte (card:) nur per YAML */
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "entity", required: true, selector: { entity: { domain: GZ_DOMAINS } } },
+        { name: "name", selector: { text: {} } },
+      ],
+      computeLabel: (s) => ({ entity: "Gerät", name: "Name (optional)" }[s.name]),
+      assertConfig: (c) => {
+        if (c.card) throw new Error("Eine eigene Karte (card:) lässt sich nur im YAML-Editor bearbeiten.");
+      },
+    };
+  }
+
   async _build() {
-    const cardConf = this._config.card || { type: "tile", entity: this._config.entity };
+    const cardConf = this._config.card ||
+      { type: "tile", entity: this._config.entity, ...(this._config.name ? { name: this._config.name } : {}) };
     this.shadowRoot.innerHTML = `<style>
       :host { display: block; position: relative; height: 100%; }
       .wrap { position: relative; height: 100%; }
