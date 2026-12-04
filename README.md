@@ -17,11 +17,19 @@ Diese Integration liefert die Oberfläche, die Einstellungen, einen Dämmerungss
 
 ### Über den Marketplace (Home Assistant 2026.11 und neuer)
 
-1. **Einstellungen → Marketplace** öffnen.
-2. Oben rechts **⋮ → Aus Link hinzufügen** („Add from link“) wählen und
-   `https://github.com/robinlest/ha-Zeitschaltuhren-X1` eintragen, Typ **Integration**.
-   Dafür muss im Marketplace ein GitHub-Konto verbunden sein.
-3. „Gira Zeitschaltuhr“ installieren und Home Assistant neu starten.
+Am schnellsten mit dem Knopf. Er öffnet dein Home Assistant und zeigt das Repository im Marketplace:
+
+[![Repository im Marketplace deines Home Assistant öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=robinlest&repository=ha-Zeitschaltuhren-X1&category=integration)
+
+1. Auf den Knopf tippen, beim ersten Mal die Adresse deines Home Assistant eintragen.
+2. „Gira Zeitschaltuhr“ herunterladen und Home Assistant neu starten.
+3. Die Integration einrichten, ebenfalls per Knopf:
+
+   [![Gira Zeitschaltuhr in deinem Home Assistant einrichten](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=gira_zeitschaltuhr)
+
+Ohne Knopf: **Einstellungen → Marketplace → ⋮ → Aus Link hinzufügen** („Add from link“),
+`https://github.com/robinlest/ha-Zeitschaltuhren-X1` eintragen, Typ **Integration**.
+Dafür muss im Marketplace ein GitHub-Konto verbunden sein.
 
 ### Über HACS (Home Assistant 2026.10 und älter)
 
