@@ -1,14 +1,14 @@
 name: Release
 
 # Legt ein GitHub-Release an, sobald in manifest.json eine neue Version steht.
-# Der Marketplace zeigt dann diese Versionsnummer statt eines Commit-Codes.
+# Versionen mit "b" (z. B. 2.2.0b1) werden als Beta (Pre-Release) veröffentlicht,
+# alle anderen als normale, aktuelle Version.
 
 on:
   push:
     branches: [main]
     paths:
       - custom_components/gira_zeitschaltuhr/manifest.json
-      - .github/workflows/release.yml
   workflow_dispatch:
 
 permissions:
@@ -22,15 +22,18 @@ jobs:
 
       - name: Version lesen
         id: version
-        run: echo "tag=v$(jq -r .version custom_components/gira_zeitschaltuhr/manifest.json)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -r .version custom_components/gira_zeitschaltuhr/manifest.json)" >> "$GITHUB_OUTPUT"
 
       - name: Release anlegen, falls es noch keins gibt
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
+          TAG="v$VERSION"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG gibt es schon."
+          elif [[ "$VERSION" == *b* ]]; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG (Beta)" --generate-notes --prerelease --latest=false
           else
             gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes --latest
           fi
