@@ -17,7 +17,7 @@
  *      entities: [cover.a, {entity: light.b, name: Esstisch}]
  */
 
-const GZ_VERSION = "2.1.0";
+const GZ_VERSION = "2.1.1b1";
 const RANDOM_SCRIPT = "script.gira_zeitschaltuhr_zufall";   // ohne Integration (bis v1.5.0)
 const RANDOM_SERVICE = "gira_zeitschaltuhr.zufall";         // mit Integration
 const RANDOM_MIN = 15;

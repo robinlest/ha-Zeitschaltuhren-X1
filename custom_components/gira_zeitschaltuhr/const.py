@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "gira_zeitschaltuhr"
-VERSION: Final = "2.1.0"
+VERSION: Final = "2.1.1b1"
 
 CONF_LUX_ENABLED: Final = "lux_enabled"
 CONF_LUX_SENSOR: Final = "lux_sensor"
