@@ -17,21 +17,22 @@
  *      entities: [cover.a, {entity: light.b, name: Esstisch}]
  */
 
-const GZ_VERSION = "1.5.0";
-const RANDOM_SCRIPT = "script.gira_zeitschaltuhr_zufall";
+const GZ_VERSION = "2.0.0";
+const RANDOM_SCRIPT = "script.gira_zeitschaltuhr_zufall";   // ohne Integration (bis v1.5.0)
+const RANDOM_SERVICE = "gira_zeitschaltuhr.zufall";         // mit Integration
 const RANDOM_MIN = 15;
 const WD = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const WD_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const ITEM_H = 56;
-// Helligkeit als Auslöser (Schwelle wird im Außenbereich unter "Wetter" eingestellt)
+// Helligkeit als Auslöser. Mit Integration kommen Sensor und Schwelle aus deren Optionen
+// (WebSocket gira_zeitschaltuhr/config); ohne Integration gelten die Werte von v1.5.0.
 const LUX_SENSOR = "binary_sensor.dammerung";              // an = dunkel (unter der Schwelle)
 const LUX_THRESHOLD = "input_number.dammerungsschwelle";
 const LUX_VALUE = "sensor.wetterstation_aussenhelligkeit";
 const LUX_WINDOW_MIN = 12 * 60;                            // Fenster ab "frühestens", max. bis 23:59
 const isLuxMode = (m) => m === "dark" || m === "bright";
-// Ohne Helligkeitssensor: Auslöser "Helligkeit" wird nur angeboten, wenn
-// binary_sensor.dammerung existiert. Fest abschalten über die Ressourcen-URL:
-//   /local/gira-zeitschaltuhr/gira-zeitschaltuhr-card.js?v=…&helligkeit=aus
+// Nur ohne Integration: Auslöser "Helligkeit" wird angeboten, wenn binary_sensor.dammerung
+// existiert, und lässt sich über die Ressourcen-URL abschalten (…&helligkeit=aus).
 const LUX_URL_OFF = (() => {
   try {
     const v = new URL(import.meta.url).searchParams.get("helligkeit");
@@ -40,7 +41,46 @@ const LUX_URL_OFF = (() => {
     return false;
   }
 })();
-const luxEnabled = (hass) => !LUX_URL_OFF && !!hass?.states?.[LUX_SENSOR];
+
+/* Einstellungen der Integration (null = Integration nicht installiert/eingerichtet) */
+const GZConfig = {
+  cfg: null,
+  loaded: false,
+  _hass: null,
+  _fetching: null,
+  _listeners: new Set(),
+  async fetch(hass) {
+    if (hass) this._hass = hass;
+    if (!this._hass || this._fetching) return this._fetching;
+    this._fetching = (async () => {
+      let cfg = null;
+      try {
+        const r = await this._hass.callWS({ type: "gira_zeitschaltuhr/config" });
+        cfg = r && r.configured ? r : null;
+      } catch (e) {
+        cfg = null;
+      }
+      const changed = JSON.stringify(cfg) !== JSON.stringify(this.cfg) || !this.loaded;
+      this.cfg = cfg;
+      this.loaded = true;
+      this._fetching = null;
+      if (changed) this._listeners.forEach((cb) => cb());
+    })();
+    return this._fetching;
+  },
+  listen(cb) {
+    this._listeners.add(cb);
+    return () => this._listeners.delete(cb);
+  },
+};
+const luxSensorId = () => (GZConfig.cfg ? GZConfig.cfg.dusk_entity : LUX_SENSOR);
+const luxEnabled = (hass) => {
+  const c = GZConfig.cfg;
+  if (c) return !!(c.lux_enabled && c.dusk_entity && hass?.states?.[c.dusk_entity]);
+  return !LUX_URL_OFF && !!hass?.states?.[LUX_SENSOR];
+};
+const isLuxCondition = (c) =>
+  c && (c.entity_id === LUX_SENSOR || (!!GZConfig.cfg?.dusk_entity && c.entity_id === GZConfig.cfg.dusk_entity));
 const LINKABLE_EXCLUDE =/^cover\.ev\d_/; // Autofenster nicht als Verknüpfung anbieten
 
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -195,13 +235,29 @@ function resolveAction(stateObj, entityId, key, value) {
 
 const toList = (x) => (Array.isArray(x) ? x : x ? [x] : []);
 
-function isRandomAction(a) {
+function isRandomScript(a) {
   return (a.service || a.action) === "script.turn_on" && a.entity_id === RANDOM_SCRIPT;
+}
+function isRandomService(a) {
+  return (a.service || a.action) === RANDOM_SERVICE;
+}
+function isRandomAction(a) {
+  return isRandomScript(a) || isRandomService(a);
+}
+/* Variablen der Zufallsschaltung (Skript: service_data.variables, Dienst: service_data) */
+function randomVars(a) {
+  const sd = a.service_data || a.data || {};
+  return (isRandomScript(a) ? sd.variables : sd) || null;
+}
+/* Zufallsaktion bauen: mit Integration als Dienst, sonst über das Skript */
+function randomAction(v, asService) {
+  if (asService) return { service: RANDOM_SERVICE, service_data: v };
+  return { service: "script.turn_on", entity_id: RANDOM_SCRIPT, service_data: { variables: v } };
 }
 
 function targetsOfAction(a) {
   const sd = a.service_data || a.data || {};
-  if (isRandomAction(a)) return toList(sd.variables?.ziel);
+  if (isRandomAction(a)) return toList(randomVars(a)?.ziel);
   return toList(a.entity_id || sd.entity_id);
 }
 
@@ -217,11 +273,11 @@ function slotsWithout(schedule, entityId) {
     const actions = [];
     for (const a of ts.actions || []) {
       if (isRandomAction(a)) {
-        const v = { ...(a.service_data?.variables || {}) };
+        const v = { ...(randomVars(a) || {}) };
         const rest = toList(v.ziel).filter((t) => t !== entityId);
         if (!rest.length) continue;
         v.ziel = rest.length === 1 ? rest[0] : rest;
-        actions.push({ service: "script.turn_on", entity_id: RANDOM_SCRIPT, service_data: { variables: v } });
+        actions.push(randomAction(v, isRandomService(a)));
       } else if (!targetsOfAction(a).includes(entityId)) {
         actions.push({ service: a.service || a.action, entity_id: a.entity_id, service_data: a.service_data || {} });
       }
@@ -245,8 +301,8 @@ function parseSchedule(s) {
   for (const a of slot.actions || []) {
     const service = a.service || a.action;
     const sd = a.service_data || a.data || {};
-    if (isRandomAction(a) && sd.variables) {
-      const v = sd.variables;
+    if (isRandomAction(a) && randomVars(a)) {
+      const v = randomVars(a);
       for (const t of toList(v.ziel))
         items.push({ target: t, service: v.aktion, data: v.daten || {}, random: true, shift: Number(v.versatz ?? RANDOM_MIN) });
     } else {
@@ -256,7 +312,7 @@ function parseSchedule(s) {
   }
   const spec = parseStart(slot.start);
   // Helligkeit als Auslöser: Zeitfenster ab "frühestens" + Bedingung auf den Dämmerungs-Sensor
-  const luxCond = (slot.conditions || []).find((c) => c.entity_id === LUX_SENSOR);
+  const luxCond = (slot.conditions || []).find(isLuxCondition);
   if (luxCond && slot.track_conditions) spec.mode = String(luxCond.value) === "on" ? "dark" : "bright";
   const shift = items[0]?.shift || 0;
   let days = daysFromWeekdays(s.weekdays);
@@ -287,6 +343,8 @@ const GZStore = {
     this.hass = hass;
     if (!this._subscribed && hass?.connection) {
       this._subscribed = true;
+      GZConfig.listen(() => this._listeners.forEach((cb) => cb()));
+      GZConfig.fetch(hass);
       hass.connection
         .subscribeMessage(() => {
           clearTimeout(this._t);
@@ -301,6 +359,7 @@ const GZStore = {
     if (this._fetching) return this._fetching;
     this._fetching = (async () => {
       try {
+        GZConfig.fetch(this.hass);
         this.schedules = (await this.hass.callWS({ type: "scheduler" })) || [];
         this.loaded = true;
         this.error = null;
@@ -668,13 +727,16 @@ class GiraZeitschaltuhrCard extends HTMLElement {
     if (!d || d.mode === "time") return "";
     if (isLuxMode(d.mode)) {
       const st = this._hass?.states || {};
-      const thr = st[LUX_THRESHOLD];
-      const val = st[LUX_VALUE];
+      const c = GZConfig.cfg;
+      const thr = c ? null : st[LUX_THRESHOLD];
+      const val = st[c ? c.lux_sensor : LUX_VALUE];
       const end = Math.min(d.minutes + LUX_WINDOW_MIN, 1439);
-      const thrTxt = thr ? `${Number(thr.state)} ${thr.attributes.unit_of_measurement || "lx"}` : "?";
+      const thrTxt = c && c.threshold !== null && c.threshold !== undefined ? `${Number(c.threshold)} lx`
+        : thr ? `${Number(thr.state)} ${thr.attributes.unit_of_measurement || "lx"}` : "?";
       const nowTxt = val ? ` · jetzt ${val.state} ${val.attributes.unit_of_measurement || ""}`.trimEnd() : "";
-      if (!st[LUX_SENSOR]) return "Dämmerungs-Sensor fehlt – Helligkeit kann nicht schalten.";
-      return `Schaltet, sobald die Außenhelligkeit die Dämmerungsschwelle (${thrTxt}) ${d.mode === "dark" ? "unterschreitet" : "überschreitet"}, zwischen ${fmtHM(d.minutes)} und ${fmtHM(end)} Uhr${nowTxt}. Die Schwelle stellst du im Außenbereich unter „Wetter“ ein.`;
+      const where = c ? "in den Optionen der Integration „Gira Zeitschaltuhr“" : "im Außenbereich unter „Wetter“";
+      if (!luxSensorId() || !st[luxSensorId()]) return "Dämmerungs-Sensor fehlt – Helligkeit kann nicht schalten.";
+      return `Schaltet, sobald die Außenhelligkeit die Dämmerungsschwelle (${thrTxt}) ${d.mode === "dark" ? "unterschreitet" : "überschreitet"}, zwischen ${fmtHM(d.minutes)} und ${fmtHM(end)} Uhr${nowTxt}. Die Schwelle stellst du ${where} ein.`;
     }
     const base = this._sunMinutes(d.mode);
     if (base === null) return "";
@@ -990,6 +1052,8 @@ class GiraZeitschaltuhrCard extends HTMLElement {
     this._formError = null;
     this._view = "edit";
     this._render();
+    // Optionen könnten sich geändert haben (Helligkeit an/aus)
+    GZConfig.fetch(this._hass).then(() => { if (this._view === "edit") this._render(); });
   }
 
   async _save() {
@@ -1015,7 +1079,8 @@ class GiraZeitschaltuhrCard extends HTMLElement {
     const lux = isLuxMode(d.mode);
     if (lux) {
       d.random = false;
-      if (!this._hass.states[LUX_SENSOR]) return this._fail("Dämmerungs-Sensor „binary_sensor.dammerung“ fehlt.");
+      const luxId = luxSensorId();
+      if (!luxId || !this._hass.states[luxId]) return this._fail(`Dämmerungs-Sensor „${luxId || LUX_SENSOR}“ fehlt.`);
     }
     const shift = d.random ? RANDOM_MIN : 0;
     let start, dayShift = 0;
@@ -1038,8 +1103,9 @@ class GiraZeitschaltuhrCard extends HTMLElement {
 
     let actions;
     if (d.random) {
-      if (!this._hass.states[RANDOM_SCRIPT])
-        return this._fail("Zufallsfunktion fehlt: Skript „gira_zeitschaltuhr_zufall“ ist nicht installiert.");
+      const asService = !!GZConfig.cfg;
+      if (!asService && !this._hass.states[RANDOM_SCRIPT])
+        return this._fail("Zufallsfunktion fehlt: Integration „Gira Zeitschaltuhr“ oder Skript „gira_zeitschaltuhr_zufall“ einrichten.");
       // gleiche Aktion -> gemeinsamer Zufall, damit verknüpfte Geräte zusammen schalten
       const groups = new Map();
       for (const p of perTarget) {
@@ -1047,23 +1113,18 @@ class GiraZeitschaltuhrCard extends HTMLElement {
         if (!groups.has(k)) groups.set(k, { service: p.service, data: p.data, targets: [] });
         groups.get(k).targets.push(p.target);
       }
-      actions = [...groups.values()].map((g) => ({
-        service: "script.turn_on",
-        entity_id: RANDOM_SCRIPT,
-        service_data: {
-          variables: {
-            ziel: g.targets.length === 1 ? g.targets[0] : g.targets,
-            aktion: g.service, daten: g.data, versatz: RANDOM_MIN, fenster: 2 * RANDOM_MIN,
-          },
-        },
-      }));
+      actions = [...groups.values()].map((g) =>
+        randomAction({
+          ziel: g.targets.length === 1 ? g.targets[0] : g.targets,
+          aktion: g.service, daten: g.data, versatz: RANDOM_MIN, fenster: 2 * RANDOM_MIN,
+        }, asService));
     } else actions = perTarget.map((p) => ({ service: p.service, entity_id: p.target, service_data: p.data }));
 
     const slot = { start, actions };
     if (lux) {
       // Zeitfenster ab "frühestens"; schaltet, sobald der Dämmerungs-Sensor darin passend wechselt
       slot.stop = fmtHMS(Math.min(d.minutes + LUX_WINDOW_MIN, 1439));
-      slot.conditions = [{ entity_id: LUX_SENSOR, value: d.mode === "dark" ? "on" : "off", match_type: "is" }];
+      slot.conditions = [{ entity_id: luxSensorId(), value: d.mode === "dark" ? "on" : "off", match_type: "is" }];
       slot.condition_type = "and";
       slot.track_conditions = true;
     }

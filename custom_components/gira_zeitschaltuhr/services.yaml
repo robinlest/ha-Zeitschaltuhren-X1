@@ -1,0 +1,28 @@
+zufall:
+  fields:
+    ziel:
+      required: true
+      selector:
+        entity:
+          multiple: true
+    aktion:
+      required: true
+      example: light.turn_on
+      selector:
+        text:
+    daten:
+      selector:
+        object:
+    fenster:
+      default: 30
+      selector:
+        number:
+          min: 0
+          max: 120
+          unit_of_measurement: min
+    versatz:
+      selector:
+        number:
+          min: 0
+          max: 60
+          unit_of_measurement: min
