@@ -17,7 +17,7 @@
  *      entities: [cover.a, {entity: light.b, name: Esstisch}]
  */
 
-const GZ_VERSION = "2.1.1b1";
+const GZ_VERSION = "2.2.0b1";
 const RANDOM_SCRIPT = "script.gira_zeitschaltuhr_zufall";   // ohne Integration (bis v1.5.0)
 const RANDOM_SERVICE = "gira_zeitschaltuhr.zufall";         // mit Integration
 const RANDOM_MIN = 15;
@@ -980,7 +980,50 @@ class GiraZeitschaltuhrCard extends HTMLElement {
       this._setWheel(w.dataset.wheel, Number(items[i].dataset.v));
     };
     w.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(settle, 120); }, { passive: true });
-    w.querySelectorAll(".wi").forEach((it, j) => it.addEventListener("click", () => w.scrollTo({ top: j * ITEM_H, behavior: "smooth" })));
+
+    // Ziehen mit der Maus (am PC); Touch scrollt der Browser selbst.
+    let drag = null, moved = false;
+    const snapTo = (top) => {
+      const max = w.scrollHeight - w.clientHeight;
+      const target = Math.max(0, Math.min(max, Math.round(top / ITEM_H) * ITEM_H));
+      w.style.scrollSnapType = "";
+      w.scrollTo({ top: target, behavior: "smooth" });
+    };
+    w.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      drag = { y: e.clientY, top: w.scrollTop, lastY: e.clientY, lastT: e.timeStamp, v: 0 };
+      moved = false;
+      e.preventDefault();
+    });
+    w.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      if (!moved) {
+        if (Math.abs(e.clientY - drag.y) <= 3) return;
+        moved = true;
+        w.setPointerCapture(e.pointerId);
+        w.style.scrollSnapType = "none";
+        w.style.cursor = "grabbing";
+      }
+      w.scrollTop = drag.top - (e.clientY - drag.y);
+      const dt = e.timeStamp - drag.lastT;
+      if (dt > 0) drag.v = (drag.lastY - e.clientY) / dt; // px pro ms, positiv = nach unten scrollen
+      drag.lastY = e.clientY; drag.lastT = e.timeStamp;
+    });
+    const end = (e) => {
+      if (!drag) return;
+      const v = e.timeStamp - drag.lastT < 100 ? drag.v : 0;
+      drag = null;
+      if (!moved) return; // einfacher Klick: der Klick-Handler der Zahl übernimmt
+      w.style.cursor = "";
+      snapTo(w.scrollTop + v * 250); // Schwung wie beim Wischen
+    };
+    w.addEventListener("pointerup", end);
+    w.addEventListener("pointercancel", end);
+
+    w.querySelectorAll(".wi").forEach((it, j) => it.addEventListener("click", () => {
+      if (moved) { moved = false; return; }
+      w.scrollTo({ top: j * ITEM_H, behavior: "smooth" });
+    }));
   }
 
   _setWheel(which, v) {
@@ -1570,7 +1613,7 @@ const STYLE = `
   .wheels { position: relative; display: flex; justify-content: center; align-items: center; gap: 4px; height: ${ITEM_H * 3}px; margin: 6px 0; }
   .wheels::before, .wheels::after { content: ""; position: absolute; left: 16px; right: 16px; height: 1px; background: var(--gz-line); pointer-events: none; }
   .wheels::before { top: ${ITEM_H}px; } .wheels::after { top: ${ITEM_H * 2}px; }
-  .wheel { height: ${ITEM_H * 3}px; width: 84px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; outline: none; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+  .wheel { height: ${ITEM_H * 3}px; width: 84px; overflow-y: scroll; cursor: grab; touch-action: pan-y; scroll-snap-type: y mandatory; scrollbar-width: none; outline: none; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
   .wheel::-webkit-scrollbar { display: none; }
   .wpad { height: ${ITEM_H}px; }
   .wi { height: ${ITEM_H}px; line-height: ${ITEM_H}px; text-align: center; font-size: 40px; font-weight: 500; color: var(--gz-muted); scroll-snap-align: center; cursor: pointer; user-select: none; font-variant-numeric: tabular-nums; }
