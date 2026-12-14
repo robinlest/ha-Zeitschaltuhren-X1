@@ -17,10 +17,11 @@
  *      entities: [cover.a, {entity: light.b, name: Esstisch}]
  */
 
-const GZ_VERSION = "2.2.0";
+const GZ_VERSION = "2.3.0b1";
 const RANDOM_SCRIPT = "script.gira_zeitschaltuhr_zufall";   // ohne Integration (bis v1.5.0)
 const RANDOM_SERVICE = "gira_zeitschaltuhr.zufall";         // mit Integration
-const RANDOM_MIN = 15;
+const RANDOM_MIN = 15;                                     // Standard: ±15 min
+const RANDOM_CHOICES = [5, 10, 15, 20, 30, 45, 60];       // wählbares Zufallsfenster (± Minuten)
 const WD = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const WD_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const ITEM_H = 56;
@@ -142,10 +143,19 @@ function daysLabel(days, special) {
   return parts.join(", ");
 }
 
-function offsetLabel(min) {
-  const sign = min < 0 ? "−" : "+";
-  const a = Math.abs(min);
-  return `${sign}${Math.floor(a / 60)}:${pad2(a % 60)} h`;
+/* Dauer als Text: 90 -> "1 Std. 30 Min.", 30 -> "30 Min." */
+function durationLabel(min) {
+  const a = Math.abs(min), h = Math.floor(a / 60), m = a % 60;
+  if (!h) return `${m} Min.`;
+  return m ? `${h} Std. ${m} Min.` : `${h} Std.`;
+}
+
+const sunName = (mode) => (mode === "sunrise" ? "Sonnenaufgang" : "Sonnenuntergang");
+
+/* Versatz zum Sonnenstand als Text: "30 Min. vor Sonnenuntergang", "genau bei Sonnenaufgang" */
+function sunOffsetLabel(mode, min) {
+  if (!min) return `genau bei ${sunName(mode)}`;
+  return `${durationLabel(min)} ${min < 0 ? "vor" : "nach"} ${sunName(mode)}`;
 }
 
 /* ---------- Aktionen je Gerätetyp ---------- */
@@ -326,7 +336,8 @@ function parseSchedule(s) {
   const targets = [...new Set(items.map((i) => i.target))];
   return items.map((it) => ({
     schedule: s, target: it.target, targets, service: it.service, data: it.data,
-    random: it.random, mode: spec.mode, minutes, days, special,
+    random: it.random, randomMin: it.random ? Math.abs(it.shift) || RANDOM_MIN : 0,
+    mode: spec.mode, minutes, days, special,
   }));
 }
 
@@ -346,13 +357,32 @@ const GZStore = {
       GZConfig.listen(() => this._listeners.forEach((cb) => cb()));
       GZConfig.fetch(hass);
       hass.connection
-        .subscribeMessage(() => {
-          clearTimeout(this._t);
-          this._t = setTimeout(() => this.fetch(), 300);
-        }, { type: "scheduler_updated" })
+        .subscribeMessage(() => this.refreshSoon(), { type: "scheduler_updated" })
         .catch(() => { this._subscribed = false; });
       this.fetch();
     }
+    // Neue/gelöschte Zeitpläne auch über die Entitätsliste erkennen: Die Scheduler-Meldung kommt
+    // teils, bevor der neue Plan abrufbar ist, und bleibt bei Verbindungsabbrüchen ganz aus.
+    if (hass?.entities && hass.entities !== this._entitiesRef) {
+      this._entitiesRef = hass.entities;
+      let n = 0;
+      for (const id in hass.entities) if (hass.entities[id]?.platform === "scheduler") n++;
+      if (this.loaded && n !== this._schedulerCount) this.refreshSoon();
+      this._schedulerCount = n;
+    }
+  },
+  /* Neu laden, kurz danach noch einmal (falls der Scheduler noch nicht fertig war) */
+  refreshSoon() {
+    clearTimeout(this._t);
+    clearTimeout(this._t2);
+    this._t = setTimeout(() => this.fetch(), 300);
+    this._t2 = setTimeout(() => this.fetch(), 2000);
+  },
+  /* Alle Geräte, die in mindestens einer Zeitschaltuhr vorkommen */
+  allTargets() {
+    const set = new Set();
+    for (const s of this.schedules) scheduleTargets(s).forEach((t) => set.add(t));
+    return [...set];
   },
   async fetch() {
     if (!this.hass) return;
@@ -412,7 +442,7 @@ class GiraZeitschaltuhrCard extends HTMLElement {
   }
 
   static getStubConfig() {
-    return { title: "Zeitschaltuhren", entities: [] };
+    return { title: "Zeitschaltuhren", auto: true };
   }
 
   /* Visueller Editor (Formular von Home Assistant) */
@@ -420,9 +450,17 @@ class GiraZeitschaltuhrCard extends HTMLElement {
     return {
       schema: [
         { name: "title", selector: { text: {} } },
+        { name: "auto", selector: { boolean: {} } },
         { name: "entities", selector: { entity: { multiple: true, domain: GZ_DOMAINS } } },
       ],
-      computeLabel: (s) => ({ title: "Titel", entities: "Geräte" }[s.name]),
+      computeLabel: (s) => ({
+        title: "Titel",
+        auto: "Alle Geräte mit Zeitschaltuhren automatisch anzeigen",
+        entities: "Geräte (zusätzlich bzw. ohne Automatik)",
+      }[s.name]),
+      computeHelper: (s) => (s.name === "auto"
+        ? "Neue Zeitschaltuhren erscheinen dann sofort in der Liste. Ohne ausgewählte Geräte ist das immer so."
+        : undefined),
       assertConfig: (c) => {
         if (c.device || c.include || (c.entities || []).some((e) => typeof e !== "string"))
           throw new Error("Eigene Namen, include oder device lassen sich nur im YAML-Editor bearbeiten.");
@@ -470,6 +508,13 @@ class GiraZeitschaltuhrCard extends HTMLElement {
   }
 
   /* --- Gerätekonfiguration --- */
+  /* Automatik: alle Geräte mit Zeitschaltuhren (an, oder wenn keine Geräte eingetragen sind) */
+  _auto() {
+    const c = this._config || {};
+    if (c.device) return false;
+    return c.auto === true || (c.auto !== false && !(c.entities || []).length && !(c.include || []).length);
+  }
+
   _entities() {
     if (this._entityConf) return this._entityConf;
     const c = this._config || {};
@@ -489,14 +534,23 @@ class GiraZeitschaltuhrCard extends HTMLElement {
       else if (this._hass)
         Object.keys(this._hass.states).filter((id) => id.startsWith(inc + ".")).sort().forEach((id) => add(id, c.customize?.[id]?.name));
     }
-    if (this._hass) this._entityConf = out;
+    if (this._auto() && this._hass) {
+      GZStore.allTargets()
+        .map((id) => ({ id, name: this._name(id), area: this._area(id) }))
+        .sort((a, b) => (a.area || "~").localeCompare(b.area || "~", "de") || a.name.localeCompare(b.name, "de"))
+        .forEach((x) => add(x.id, c.customize?.[x.id]?.name));
+    }
+    // Feste Liste merken; mit Automatik oder include jedes Mal neu bilden
+    if (this._hass && !this._auto() && !(c.include || []).length) this._entityConf = out;
     return out;
   }
 
   _name(entityId) {
     if (entityId === this._config?.device && this._config?.name) return this._config.name;
-    const conf = this._entities().find((e) => e.entity === entityId);
+    const c = this._config || {};
+    const conf = (c.entities || []).find((e) => typeof e === "object" && e?.entity === entityId);
     if (conf?.name) return conf.name;
+    if (c.customize?.[entityId]?.name) return c.customize[entityId].name;
     const st = this._hass?.states[entityId];
     return st?.attributes?.friendly_name || entityId;
   }
@@ -540,7 +594,7 @@ class GiraZeitschaltuhrCard extends HTMLElement {
       const nt = this._hass?.states[e.schedule.entity_id]?.attributes?.next_trigger;
       if (!nt) continue;
       const d = new Date(nt);
-      if (e.random) d.setMinutes(d.getMinutes() + RANDOM_MIN);
+      if (e.random) d.setMinutes(d.getMinutes() + (e.randomMin || RANDOM_MIN));
       if (!best || d < best) best = d;
     }
     return best;
@@ -561,6 +615,16 @@ class GiraZeitschaltuhrCard extends HTMLElement {
     else body = this._renderList();
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card class="${this._config.device ? "dialog" : ""}">${body}</ha-card>`;
     this._bind();
+  }
+
+  /* Neu zeichnen, ohne dass der Dialog nach oben springt */
+  _renderKeepScroll() {
+    const sc = this.closest?.(".panel") || this.parentElement;
+    const top = sc ? sc.scrollTop : 0;
+    const winTop = window.scrollY;
+    this._render();
+    if (sc) sc.scrollTop = top;
+    if (window.scrollY !== winTop) window.scrollTo(0, winTop);
   }
 
   _renderList() {
@@ -593,7 +657,7 @@ class GiraZeitschaltuhrCard extends HTMLElement {
     return `
       ${title ? `<div class="card-title">${esc(title)}</div>` : ""}
       ${GZStore.error ? `<div class="error">${esc(GZStore.error)}</div>` : ""}
-      <div class="devs">${rows || `<div class="hint">Keine Geräte konfiguriert.</div>`}</div>`;
+      <div class="devs">${rows || `<div class="hint">${this._auto() ? (GZStore.loaded ? "Noch keine Zeitschaltuhren angelegt." : "Lade …") : "Keine Geräte konfiguriert."}</div>`}</div>`;
   }
 
   _head(id, withBack) {
@@ -629,8 +693,8 @@ class GiraZeitschaltuhrCard extends HTMLElement {
           : e.mode === "time" ? fmtHM(e.minutes) : eff === null ? "--:--" : fmtHM(eff);
         const extras = [];
         if (lux) extras.push(`frühestens ab ${fmtHM(e.minutes)} Uhr`);
-        else if (e.mode !== "time") extras.push(`${e.mode === "sunrise" ? "Sonnenaufgang" : "Sonnenuntergang"} ${offsetLabel(e.minutes)}`);
-        if (e.random) extras.push("Zufall ±15 min");
+        else if (e.mode !== "time") extras.push(sunOffsetLabel(e.mode, e.minutes));
+        if (e.random) extras.push(`Zufall ±${e.randomMin || RANDOM_MIN} Min.`);
         const others = e.targets.filter((t) => t !== id);
         const icon = e.mode === "time" ? clockSvg(e.minutes) : lux ? luxSvg(e.mode) : sunSvg(e.mode);
         return `
@@ -710,10 +774,12 @@ class GiraZeitschaltuhrCard extends HTMLElement {
         <div class="${d.mode === "sunset" ? "on" : ""}" data-mode="sunset">Sonnen&shy;untergang</div>
         ${showLux ? `<div class="${isLux ? "on" : ""}" data-mode="dark">Helligkeit</div>` : ""}
       </div>
-      ${isSun ? `<div class="seg small">
-          <div class="${neg ? "on" : ""}" data-sign="-1">vorher</div>
-          <div class="${neg ? "" : "on"}" data-sign="1">nachher</div>
-        </div>` : ""}
+      ${isSun ? `<div class="label center">Wann soll geschaltet werden?</div>
+        <div class="seg sun">
+          <div class="${neg ? "on" : ""}" data-sign="-1">vor ${sunName(d.mode)}</div>
+          <div class="${neg ? "" : "on"}" data-sign="1">nach ${sunName(d.mode)}</div>
+        </div>
+        <div class="label center">Zeitabstand zum ${sunName(d.mode)} (Stunden : Minuten)</div>` : ""}
       ${isLux ? `<div class="seg small">
           <div class="${d.mode === "dark" ? "on" : ""}" data-lux="dark">wird dunkel</div>
           <div class="${d.mode === "bright" ? "on" : ""}" data-lux="bright">wird hell</div>
@@ -723,10 +789,9 @@ class GiraZeitschaltuhrCard extends HTMLElement {
         ${wheelHTML("h", hours, wh)}
         <div class="colon">:</div>
         ${wheelHTML("m", [...Array(60).keys()], wm)}
-        ${isSun ? `<div class="wheel-unit">h</div>` : ""}
       </div>
       <div class="suninfo">${esc(this._sunInfo())}</div>
-      ${isLux ? "" : `<div class="allrow"><span>Zufall ±15 min</span><div class="toggle ${d.random ? "on" : ""}" data-random><div></div></div></div>`}
+      ${isLux ? "" : this._renderRandom()}
       <div class="label">Aktion wählen</div>
       <div class="actions">${actions}</div>
       <div class="label">Verknüpfung</div>
@@ -753,9 +818,22 @@ class GiraZeitschaltuhrCard extends HTMLElement {
       if (!luxSensorId() || !st[luxSensorId()]) return "Dämmerungs-Sensor fehlt – Helligkeit kann nicht schalten.";
       return `Schaltet, sobald die Außenhelligkeit die Dämmerungsschwelle (${thrTxt}) ${d.mode === "dark" ? "unterschreitet" : "überschreitet"}, zwischen ${fmtHM(d.minutes)} und ${fmtHM(end)} Uhr${nowTxt}. Die Schwelle stellst du ${where} ein.`;
     }
+    const neg = d.minutes < 0 || d.negative;
+    const what = `Schaltet ${sunOffsetLabel(d.mode, neg ? -Math.abs(d.minutes) : Math.abs(d.minutes))}`;
     const base = this._sunMinutes(d.mode);
-    if (base === null) return "";
-    return `heute ca. ${fmtHM((base + d.minutes + 1440) % 1440)} Uhr (${d.mode === "sunrise" ? "Sonnenaufgang" : "Sonnenuntergang"} ${fmtHM(base)})`;
+    if (base === null) return what + ".";
+    return `${what} – heute ca. ${fmtHM((base + d.minutes + 1440) % 1440)} Uhr (${sunName(d.mode)} heute ${fmtHM(base)} Uhr). Die Uhrzeit wandert mit dem Sonnenstand.`;
+  }
+
+  _renderRandom() {
+    const d = this._draft;
+    const r = d.randomMin || RANDOM_MIN;
+    const choices = RANDOM_CHOICES.includes(r) ? RANDOM_CHOICES : [...RANDOM_CHOICES, r].sort((a, b) => a - b);
+    return `
+      <div class="allrow"><span>Zufall${d.random ? ` ±${r} Min.` : ""}</span><div class="toggle ${d.random ? "on" : ""}" data-random><div></div></div></div>
+      ${d.random ? `<div class="label">Zufallsfenster (± Minuten)</div>
+        <div class="chips rnd">${choices.map((v) => `<div class="chip ${v === r ? "on" : ""}" data-rnd="${v}">${v}</div>`).join("")}</div>
+        <div class="suninfo">Schaltet jeden Tag zu einer anderen Zeit, bis zu ${r} Minuten früher oder später als eingestellt.</div>` : ""}`;
   }
 
   _renderPick() {
@@ -897,11 +975,15 @@ class GiraZeitschaltuhrCard extends HTMLElement {
       const abs = Math.abs(this._draft.minutes);
       this._draft.minutes = sign < 0 ? -abs : abs;
       this._draft.negative = sign < 0;
-      this._render();
+      this._renderKeepScroll();
     });
-    on("[data-random]", (el) => {
+    on("[data-random]", () => {
       this._draft.random = !this._draft.random;
-      el.classList.toggle("on", this._draft.random);
+      this._renderKeepScroll();
+    });
+    on("[data-rnd]", (el) => {
+      this._draft.randomMin = Number(el.dataset.rnd);
+      this._renderKeepScroll();
     });
     on("[data-act]", (el) => {
       this._draft.action = { key: el.dataset.act, value: null };
@@ -1088,6 +1170,7 @@ class GiraZeitschaltuhrCard extends HTMLElement {
         minutes: entry.minutes,
         negative: entry.minutes < 0,
         random: entry.random,
+        randomMin: entry.randomMin || this._deviceRandomMin(),
         action: matchAction(defs, entry.service, entry.data),
         keepAction: { service: entry.service, data: entry.data },
         links: entry.targets.filter((t) => t !== this._device),
@@ -1103,6 +1186,7 @@ class GiraZeitschaltuhrCard extends HTMLElement {
         minutes: now.getHours() * 60 + now.getMinutes(),
         negative: false,
         random: false,
+        randomMin: this._deviceRandomMin(),
         action: defs[0] ? { key: defs[0].key, value: defs[0].values ? defs[0].values[0] : null } : null,
         links: [],
       };
@@ -1112,6 +1196,12 @@ class GiraZeitschaltuhrCard extends HTMLElement {
     this._render();
     // Optionen könnten sich geändert haben (Helligkeit an/aus)
     GZConfig.fetch(this._hass).then(() => { if (this._view === "edit") this._render(); });
+  }
+
+  /* Vorgabe für neue Schaltzeiten: Zufallsfenster, das das Gerät zuletzt hatte */
+  _deviceRandomMin() {
+    const e = GZStore.entriesFor(this._device || "").find((x) => x.random && x.randomMin);
+    return e ? e.randomMin : RANDOM_MIN;
   }
 
   async _save() {
@@ -1140,7 +1230,8 @@ class GiraZeitschaltuhrCard extends HTMLElement {
       const luxId = luxSensorId();
       if (!luxId || !this._hass.states[luxId]) return this._fail(`Dämmerungs-Sensor „${luxId || LUX_SENSOR}“ fehlt.`);
     }
-    const shift = d.random ? RANDOM_MIN : 0;
+    const rnd = d.random ? d.randomMin || RANDOM_MIN : 0;
+    const shift = rnd;
     let start, dayShift = 0;
     if (lux) start = fmtHMS(d.minutes);
     else if (d.mode === "time") {
@@ -1174,7 +1265,7 @@ class GiraZeitschaltuhrCard extends HTMLElement {
       actions = [...groups.values()].map((g) =>
         randomAction({
           ziel: g.targets.length === 1 ? g.targets[0] : g.targets,
-          aktion: g.service, daten: g.data, versatz: RANDOM_MIN, fenster: 2 * RANDOM_MIN,
+          aktion: g.service, daten: g.data, versatz: rnd, fenster: 2 * rnd,
         }, asService));
     } else actions = perTarget.map((p) => ({ service: p.service, entity_id: p.target, service_data: p.data }));
 
@@ -1619,7 +1710,10 @@ const STYLE = `
   .wi { height: ${ITEM_H}px; line-height: ${ITEM_H}px; text-align: center; font-size: 40px; font-weight: 500; color: var(--gz-muted); scroll-snap-align: center; cursor: pointer; user-select: none; font-variant-numeric: tabular-nums; }
   .wi.sel { color: var(--gz-text); font-size: 46px; width: auto; height: ${ITEM_H}px; border: none; border-radius: 0; }
   .colon { font-size: 44px; font-weight: 500; }
-  .wheel-unit { font-size: 18px; color: var(--gz-muted); margin-left: 4px; }
+  .wheel-unit { font-size: 13px; line-height: 1.3; color: var(--gz-muted); margin-left: 6px; }
+  .seg.sun { margin: 4px 16px; }
+  .seg.sun > div { font-size: 13px; }
+  .chips.rnd .chip { width: auto; min-width: 38px; padding: 0 6px; box-sizing: border-box; }
   .suninfo { text-align: center; font-size: 12px; color: var(--gz-muted); padding-bottom: 6px; min-height: 4px; }
   .actions { border-top: 1px solid var(--gz-line); }
   .arow { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--gz-line); cursor: pointer; font-weight: 500; }
