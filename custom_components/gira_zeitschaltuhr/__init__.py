@@ -57,7 +57,7 @@ RANDOM_SCHEMA = vol.Schema(
         vol.Required(ATTR_ACTION): cv.service,
         vol.Optional(ATTR_DATA, default=dict): vol.Any(dict, None),
         vol.Optional(ATTR_WINDOW, default=DEFAULT_WINDOW): vol.All(
-            vol.Coerce(int), vol.Range(min=0, max=120)
+            vol.Coerce(int), vol.Range(min=0, max=720)
         ),
         vol.Optional(ATTR_OFFSET): vol.Coerce(int),  # nur Info für die Karte
     }

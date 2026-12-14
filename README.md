@@ -111,8 +111,9 @@ lassen sich Schaltzeiten löschen.
 Wochentage antippen, Auslöser wählen und die Zeit mit dem Zeitrad einstellen. Darunter wird die Aktion
 gewählt, z. B. auffahren, zufahren oder eine Behanghöhe; bei Lichtern ein, aus oder eine Helligkeit.
 Mit „Zufall“ schaltet das Gerät jeden Tag zu einer leicht anderen Zeit (Anwesenheitssimulation).
-Wie stark, stellst du pro Schaltzeit ein: ±5, 10, 15, 20, 30, 45 oder 60 Minuten. Neue Schaltzeiten
-übernehmen den Wert, den das Gerät zuletzt hatte.
+Wie stark, stellst du pro Schaltzeit ein: ±5, 10, 15, 20, 30, 45 oder 60 Minuten, oder über „eigene“
+eine eigene Zeit in Stunden und Minuten (bis ±6 Stunden). Neue Schaltzeiten übernehmen den Wert, den
+das Gerät zuletzt hatte.
 Unter „Verknüpfung“ lassen sich weitere Geräte mitschalten.
 
 | Uhrzeit | Sonnenuntergang mit Versatz | Helligkeit |
@@ -140,7 +141,7 @@ action: gira_zeitschaltuhr.zufall
 data:
   ziel: light.flur
   aktion: light.turn_on
-  fenster: 30   # Zufallsfenster in Minuten
+  fenster: 30   # Zufallsfenster in Minuten (0 bis 720)
 ```
 
 ### Karten fürs Dashboard (optional)
