@@ -114,6 +114,9 @@ Mit „Zufall“ schaltet das Gerät jeden Tag zu einer leicht anderen Zeit (Anw
 Wie stark, stellst du pro Schaltzeit ein: ±5, 10, 15, 20, 30, 45 oder 60 Minuten, oder über „eigene“
 eine eigene Zeit in Stunden und Minuten (bis ±6 Stunden). Neue Schaltzeiten übernehmen den Wert, den
 das Gerät zuletzt hatte.
+
+<img src="docs/bilder/editor-zufall.png" alt="Zufall mit eigener Zeit in Stunden und Minuten" width="420">
+
 Unter „Verknüpfung“ lassen sich weitere Geräte mitschalten.
 
 | Uhrzeit | Sonnenuntergang mit Versatz | Helligkeit |
@@ -153,7 +156,9 @@ und Name.
 
 Die Liste zeigt ohne ausgewählte Geräte (oder mit „Alle Geräte mit Zeitschaltuhren automatisch anzeigen“)
 **alle Geräte, für die es Zeitschaltuhren gibt**. Legst du irgendwo eine neue Zeitschaltuhr an, erscheint
-das Gerät sofort in der Liste, ohne die Seite neu zu laden. Eigene Namen in der Liste oder eine eigene innere Karte (`card:`) gehen nur im YAML-Editor.
+das Gerät sofort in der Liste, ohne die Seite neu zu laden.
+
+<img src="docs/bilder/liste.png" alt="Liste aller Geräte mit Zeitschaltuhren" width="420"> Eigene Namen in der Liste oder eine eigene innere Karte (`card:`) gehen nur im YAML-Editor.
 
 ```yaml
 # Alle Geräte mit Zeitschaltuhren, aktualisiert sich selbst
