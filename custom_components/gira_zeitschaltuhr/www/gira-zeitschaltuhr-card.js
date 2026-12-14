@@ -17,11 +17,12 @@
  *      entities: [cover.a, {entity: light.b, name: Esstisch}]
  */
 
-const GZ_VERSION = "2.3.0b1";
+const GZ_VERSION = "2.3.0b2";
 const RANDOM_SCRIPT = "script.gira_zeitschaltuhr_zufall";   // ohne Integration (bis v1.5.0)
 const RANDOM_SERVICE = "gira_zeitschaltuhr.zufall";         // mit Integration
 const RANDOM_MIN = 15;                                     // Standard: ±15 min
 const RANDOM_CHOICES = [5, 10, 15, 20, 30, 45, 60];       // wählbares Zufallsfenster (± Minuten)
+const RANDOM_MAX = 6 * 60;                                 // eigene Zeit: höchstens ±6 Std.
 const WD = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const WD_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const ITEM_H = 56;
@@ -694,7 +695,7 @@ class GiraZeitschaltuhrCard extends HTMLElement {
         const extras = [];
         if (lux) extras.push(`frühestens ab ${fmtHM(e.minutes)} Uhr`);
         else if (e.mode !== "time") extras.push(sunOffsetLabel(e.mode, e.minutes));
-        if (e.random) extras.push(`Zufall ±${e.randomMin || RANDOM_MIN} Min.`);
+        if (e.random) extras.push(`Zufall ±${durationLabel(e.randomMin || RANDOM_MIN)}`);
         const others = e.targets.filter((t) => t !== id);
         const icon = e.mode === "time" ? clockSvg(e.minutes) : lux ? luxSvg(e.mode) : sunSvg(e.mode);
         return `
@@ -828,12 +829,21 @@ class GiraZeitschaltuhrCard extends HTMLElement {
   _renderRandom() {
     const d = this._draft;
     const r = d.randomMin || RANDOM_MIN;
-    const choices = RANDOM_CHOICES.includes(r) ? RANDOM_CHOICES : [...RANDOM_CHOICES, r].sort((a, b) => a - b);
+    const custom = d.randomCustom || !RANDOM_CHOICES.includes(r);
     return `
-      <div class="allrow"><span>Zufall${d.random ? ` ±${r} Min.` : ""}</span><div class="toggle ${d.random ? "on" : ""}" data-random><div></div></div></div>
-      ${d.random ? `<div class="label">Zufallsfenster (± Minuten)</div>
-        <div class="chips rnd">${choices.map((v) => `<div class="chip ${v === r ? "on" : ""}" data-rnd="${v}">${v}</div>`).join("")}</div>
-        <div class="suninfo">Schaltet jeden Tag zu einer anderen Zeit, bis zu ${r} Minuten früher oder später als eingestellt.</div>` : ""}`;
+      <div class="allrow"><span>Zufall${d.random ? ` <span class="rndval">±${esc(durationLabel(r))}</span>` : ""}</span><div class="toggle ${d.random ? "on" : ""}" data-random><div></div></div></div>
+      ${d.random ? `<div class="label">Zufallsfenster: ± Minuten oder eigene Zeit in Stunden und Minuten</div>
+        <div class="chips rnd">${RANDOM_CHOICES.map((v) => `<div class="chip ${!custom && v === r ? "on" : ""}" data-rnd="${v}">${v}</div>`).join("")}
+          <div class="chip wide ${custom ? "on" : ""}" data-rndcustom>eigene</div></div>
+        ${custom ? `<div class="rndcustom">±
+          <input class="num" type="number" inputmode="numeric" min="0" max="${RANDOM_MAX / 60}" step="1" value="${Math.floor(r / 60)}" data-rndh><span class="unit">Std.</span>
+          <input class="num" type="number" inputmode="numeric" min="0" max="59" step="1" value="${r % 60}" data-rndm><span class="unit">Min.</span></div>` : ""}
+        <div class="suninfo rndinfo">${esc(this._randomInfo())}</div>` : ""}`;
+  }
+
+  _randomInfo() {
+    const r = this._draft.randomMin || RANDOM_MIN;
+    return `Schaltet jeden Tag zu einer anderen Zeit, bis zu ${durationLabel(r)} früher oder später als eingestellt.`;
   }
 
   _renderPick() {
@@ -983,7 +993,36 @@ class GiraZeitschaltuhrCard extends HTMLElement {
     });
     on("[data-rnd]", (el) => {
       this._draft.randomMin = Number(el.dataset.rnd);
+      this._draft.randomCustom = false;
       this._renderKeepScroll();
+    });
+    on("[data-rndcustom]", () => {
+      this._draft.randomCustom = true;
+      this._renderKeepScroll();
+      const m = this.shadowRoot.querySelector("[data-rndm]");
+      if (m) { m.focus(); m.select(); }
+    });
+    const rndInputs = () => {
+      const h = root.querySelector("[data-rndh]"), m = root.querySelector("[data-rndm]");
+      if (!h || !m) return;
+      const hv = Math.max(0, Math.min(RANDOM_MAX / 60, Math.round(Number(h.value) || 0)));
+      const mv = Math.max(0, Math.min(59, Math.round(Number(m.value) || 0)));
+      const total = Math.min(RANDOM_MAX, hv * 60 + mv);
+      this._draft.randomMin = total || null; // 0 = ungültig, wird beim Speichern gemeldet
+      const val = root.querySelector(".rndval");
+      if (val) val.textContent = total ? `±${durationLabel(total)}` : "±?";
+      const info = root.querySelector(".rndinfo");
+      if (info) info.textContent = total ? this._randomInfo() : "Bitte eine Zeit größer als 0 eingeben.";
+      return { h, m, hv, mv, total };
+    };
+    root.querySelectorAll("[data-rndh], [data-rndm]").forEach((input) => {
+      input.addEventListener("input", rndInputs);
+      input.addEventListener("change", () => {
+        const x = rndInputs();
+        if (!x) return;
+        x.h.value = Math.floor(x.total / 60);
+        x.m.value = x.total % 60;
+      });
     });
     on("[data-act]", (el) => {
       this._draft.action = { key: el.dataset.act, value: null };
@@ -1171,6 +1210,7 @@ class GiraZeitschaltuhrCard extends HTMLElement {
         negative: entry.minutes < 0,
         random: entry.random,
         randomMin: entry.randomMin || this._deviceRandomMin(),
+        randomCustom: !!entry.randomMin && !RANDOM_CHOICES.includes(entry.randomMin),
         action: matchAction(defs, entry.service, entry.data),
         keepAction: { service: entry.service, data: entry.data },
         links: entry.targets.filter((t) => t !== this._device),
@@ -1230,7 +1270,8 @@ class GiraZeitschaltuhrCard extends HTMLElement {
       const luxId = luxSensorId();
       if (!luxId || !this._hass.states[luxId]) return this._fail(`Dämmerungs-Sensor „${luxId || LUX_SENSOR}“ fehlt.`);
     }
-    const rnd = d.random ? d.randomMin || RANDOM_MIN : 0;
+    if (d.random && !(d.randomMin > 0)) return this._fail("Bitte für den Zufall eine Zeit größer als 0 eingeben.");
+    const rnd = d.random ? Math.min(RANDOM_MAX, d.randomMin) : 0;
     const shift = rnd;
     let start, dayShift = 0;
     if (lux) start = fmtHMS(d.minutes);
@@ -1714,6 +1755,8 @@ const STYLE = `
   .seg.sun { margin: 4px 16px; }
   .seg.sun > div { font-size: 13px; }
   .chips.rnd .chip { width: auto; min-width: 38px; padding: 0 6px; box-sizing: border-box; }
+  .chips.rnd .chip.wide { padding: 0 12px; border-radius: 19px; }
+  .rndcustom { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 16px 8px; font-size: 18px; }
   .suninfo { text-align: center; font-size: 12px; color: var(--gz-muted); padding-bottom: 6px; min-height: 4px; }
   .actions { border-top: 1px solid var(--gz-line); }
   .arow { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--gz-line); cursor: pointer; font-weight: 500; }

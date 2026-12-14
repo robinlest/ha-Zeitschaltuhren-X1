@@ -111,8 +111,12 @@ lassen sich Schaltzeiten löschen.
 Wochentage antippen, Auslöser wählen und die Zeit mit dem Zeitrad einstellen. Darunter wird die Aktion
 gewählt, z. B. auffahren, zufahren oder eine Behanghöhe; bei Lichtern ein, aus oder eine Helligkeit.
 Mit „Zufall“ schaltet das Gerät jeden Tag zu einer leicht anderen Zeit (Anwesenheitssimulation).
-Wie stark, stellst du pro Schaltzeit ein: ±5, 10, 15, 20, 30, 45 oder 60 Minuten. Neue Schaltzeiten
-übernehmen den Wert, den das Gerät zuletzt hatte.
+Wie stark, stellst du pro Schaltzeit ein: ±5, 10, 15, 20, 30, 45 oder 60 Minuten, oder über „eigene“
+eine eigene Zeit in Stunden und Minuten (bis ±6 Stunden). Neue Schaltzeiten übernehmen den Wert, den
+das Gerät zuletzt hatte.
+
+<img src="docs/bilder/editor-zufall.png" alt="Zufall mit eigener Zeit in Stunden und Minuten" width="420">
+
 Unter „Verknüpfung“ lassen sich weitere Geräte mitschalten.
 
 | Uhrzeit | Sonnenuntergang mit Versatz | Helligkeit |
@@ -140,7 +144,7 @@ action: gira_zeitschaltuhr.zufall
 data:
   ziel: light.flur
   aktion: light.turn_on
-  fenster: 30   # Zufallsfenster in Minuten
+  fenster: 30   # Zufallsfenster in Minuten (0 bis 720)
 ```
 
 ### Karten fürs Dashboard (optional)
@@ -148,11 +152,13 @@ data:
 Für den Gerätedialog braucht es keine Karte. Wer die Zeitschaltuhren zusätzlich auf einem Dashboard
 haben will, findet zwei Karten in der Kartenauswahl („Karte hinzufügen“, Suche nach „Gira“).
 Beide lassen sich im visuellen Editor einrichten: bei der Liste Titel und Geräte, bei der Kachel Gerät
-und Name.
+und Name. Eigene Namen in der Liste oder eine eigene innere Karte (`card:`) gehen nur im YAML-Editor.
 
 Die Liste zeigt ohne ausgewählte Geräte (oder mit „Alle Geräte mit Zeitschaltuhren automatisch anzeigen“)
 **alle Geräte, für die es Zeitschaltuhren gibt**. Legst du irgendwo eine neue Zeitschaltuhr an, erscheint
-das Gerät sofort in der Liste, ohne die Seite neu zu laden. Eigene Namen in der Liste oder eine eigene innere Karte (`card:`) gehen nur im YAML-Editor.
+das Gerät sofort in der Liste, ohne die Seite neu zu laden.
+
+<img src="docs/bilder/liste.png" alt="Liste aller Geräte mit Zeitschaltuhren" width="420">
 
 ```yaml
 # Alle Geräte mit Zeitschaltuhren, aktualisiert sich selbst
