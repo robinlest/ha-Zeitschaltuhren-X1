@@ -152,13 +152,13 @@ data:
 Für den Gerätedialog braucht es keine Karte. Wer die Zeitschaltuhren zusätzlich auf einem Dashboard
 haben will, findet zwei Karten in der Kartenauswahl („Karte hinzufügen“, Suche nach „Gira“).
 Beide lassen sich im visuellen Editor einrichten: bei der Liste Titel und Geräte, bei der Kachel Gerät
-und Name.
+und Name. Eigene Namen in der Liste oder eine eigene innere Karte (`card:`) gehen nur im YAML-Editor.
 
 Die Liste zeigt ohne ausgewählte Geräte (oder mit „Alle Geräte mit Zeitschaltuhren automatisch anzeigen“)
 **alle Geräte, für die es Zeitschaltuhren gibt**. Legst du irgendwo eine neue Zeitschaltuhr an, erscheint
 das Gerät sofort in der Liste, ohne die Seite neu zu laden.
 
-<img src="docs/bilder/liste.png" alt="Liste aller Geräte mit Zeitschaltuhren" width="420"> Eigene Namen in der Liste oder eine eigene innere Karte (`card:`) gehen nur im YAML-Editor.
+<img src="docs/bilder/liste.png" alt="Liste aller Geräte mit Zeitschaltuhren" width="420">
 
 ```yaml
 # Alle Geräte mit Zeitschaltuhren, aktualisiert sich selbst
