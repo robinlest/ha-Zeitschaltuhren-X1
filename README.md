@@ -47,7 +47,24 @@ Home Assistant neu starten.
 **Einstellungen → Geräte & Dienste → Integration hinzufügen → „Gira Zeitschaltuhr“.**
 
 Die Karte wird von der Integration automatisch geladen. Eine Dashboard-Ressource braucht es nicht.
-Nach dem Einrichten einmal die Seite neu laden (in der App: **Einstellungen → Frontend-Cache zurücksetzen**).
+
+### Wichtig: Nach Installation und jedem Update neu laden
+
+Browser und App merken sich die alte Oberfläche. Damit die Zeitschaltuhren (Uhr-Symbol, Karten,
+neue Funktionen) richtig angezeigt werden, nach dem Einrichten **und nach jedem Update** einmal
+neu laden bzw. den Cache leeren, **auf jedem Gerät**, mit dem du Home Assistant öffnest:
+
+- **Browser am PC:** Seite hart neu laden mit **Strg + Umschalt + R** (Windows/Linux) bzw.
+  **Cmd + Umschalt + R** (Mac). Hilft das nicht: Browser-Cache für die Home-Assistant-Adresse leeren.
+- **Companion App (iPhone/iPad und Android):** In der App **Einstellungen → Companion App →
+  Fehlerbehebung** (bzw. **Debugging**) → **Frontend-Cache zurücksetzen**. Danach die App ganz
+  schließen und neu öffnen.
+- **Home Assistant selbst:** Nach dem Herunterladen eines Updates einmal **Home Assistant neu starten**,
+  erst dann neu laden.
+
+Ob die neue Version läuft, siehst du in der Browser-Konsole (F12): Dort steht `GIRA-ZEITSCHALTUHR`
+mit der Versionsnummer. Fehlt das Uhr-Symbol im Gerätedialog oder zeigt die Karte „Konfigurationsfehler“,
+ist fast immer noch die alte Version im Cache.
 
 ### Optionen
 
@@ -93,7 +110,9 @@ lassen sich Schaltzeiten löschen.
 
 Wochentage antippen, Auslöser wählen und die Zeit mit dem Zeitrad einstellen. Darunter wird die Aktion
 gewählt, z. B. auffahren, zufahren oder eine Behanghöhe; bei Lichtern ein, aus oder eine Helligkeit.
-Mit „Zufall ±15 min“ schaltet das Gerät jeden Tag zu einer leicht anderen Zeit (Anwesenheitssimulation).
+Mit „Zufall“ schaltet das Gerät jeden Tag zu einer leicht anderen Zeit (Anwesenheitssimulation).
+Wie stark, stellst du pro Schaltzeit ein: ±5, 10, 15, 20, 30, 45 oder 60 Minuten. Neue Schaltzeiten
+übernehmen den Wert, den das Gerät zuletzt hatte.
 Unter „Verknüpfung“ lassen sich weitere Geräte mitschalten.
 
 | Uhrzeit | Sonnenuntergang mit Versatz | Helligkeit |
@@ -101,15 +120,19 @@ Unter „Verknüpfung“ lassen sich weitere Geräte mitschalten.
 | ![Editor Uhrzeit](docs/bilder/editor-uhrzeit.png) | ![Editor Sonnenuntergang](docs/bilder/editor-sonnenuntergang.png) | ![Editor Helligkeit](docs/bilder/editor-helligkeit.png) |
 
 - **Uhrzeit:** schaltet zur eingestellten Zeit.
-- **Sonnenaufgang / Sonnenuntergang:** schaltet vor oder nach dem Sonnenstand; die heutige Schaltzeit wird angezeigt.
+- **Sonnenaufgang / Sonnenuntergang:** Zuerst wählen, ob **vor** oder **nach** dem Sonnenaufgang bzw.
+  -untergang geschaltet wird, dann mit dem Zeitrad den **Zeitabstand** in Stunden und Minuten.
+  Beispiel: „vor Sonnenuntergang“ und 00 : 30 heißt 30 Minuten, bevor die Sonne untergeht. 00 : 00
+  schaltet genau zum Sonnenstand. Darunter steht, wann das heute ungefähr ist; die Uhrzeit wandert
+  übers Jahr mit dem Sonnenstand mit.
 - **Helligkeit:** schaltet, sobald es dunkel bzw. hell wird, frühestens ab der eingestellten Uhrzeit.
   Das Zeitfenster dauert bis zu 12 Stunden, höchstens bis 23:59 Uhr. Nur sichtbar, wenn Helligkeit in
   den Optionen eingeschaltet ist.
 
 ### Zufallsschaltung
 
-„Zufall ±15 min“ nutzt den Dienst `gira_zeitschaltuhr.zufall`. Der Zeitplan startet 15 Minuten früher,
-der Dienst wartet dann zufällig 0 bis 30 Minuten und führt die Aktion aus. Den Dienst kannst du auch in
+Die Zufallsschaltung nutzt den Dienst `gira_zeitschaltuhr.zufall`. Bei z. B. ±15 Minuten startet der
+Zeitplan 15 Minuten früher, der Dienst wartet dann zufällig 0 bis 30 Minuten und führt die Aktion aus. Den Dienst kannst du auch in
 eigenen Automationen verwenden:
 
 ```yaml
@@ -125,7 +148,18 @@ data:
 Für den Gerätedialog braucht es keine Karte. Wer die Zeitschaltuhren zusätzlich auf einem Dashboard
 haben will, findet zwei Karten in der Kartenauswahl („Karte hinzufügen“, Suche nach „Gira“).
 Beide lassen sich im visuellen Editor einrichten: bei der Liste Titel und Geräte, bei der Kachel Gerät
-und Name. Eigene Namen in der Liste oder eine eigene innere Karte (`card:`) gehen nur im YAML-Editor.
+und Name.
+
+Die Liste zeigt ohne ausgewählte Geräte (oder mit „Alle Geräte mit Zeitschaltuhren automatisch anzeigen“)
+**alle Geräte, für die es Zeitschaltuhren gibt**. Legst du irgendwo eine neue Zeitschaltuhr an, erscheint
+das Gerät sofort in der Liste, ohne die Seite neu zu laden. Eigene Namen in der Liste oder eine eigene innere Karte (`card:`) gehen nur im YAML-Editor.
+
+```yaml
+# Alle Geräte mit Zeitschaltuhren, aktualisiert sich selbst
+type: custom:gira-zeitschaltuhr-card
+title: Zeitschaltuhren
+auto: true
+```
 
 ```yaml
 # Liste ausgewählter Geräte
